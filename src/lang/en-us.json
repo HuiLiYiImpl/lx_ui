@@ -527,5 +527,10 @@
   "version_title_new": "🌟 New version found 🌟",
   "version_title_unknown": "❓ Failed to get the latest version information ❓",
   "version_title_update": "🚀 App update 🚀",
-  "play_detail_no_lyric": "No lyrics"
+  "play_detail_no_lyric": "No lyrics",
+  "setting_playlist_import_title": "Multi-Platform Playlist Import",
+  "setting_playlist_import_desc": "Paste playlist share text, links, Kugou codes, or plain text lists to auto-detect and import into My Lists",
+  "setting_playlist_import_btn": "Import Playlist",
+  "setting_playlist_import_clipboard_btn": "Import from Clipboard",
+  "setting_playlist_import_clipboard_empty": "Clipboard is empty"
 }

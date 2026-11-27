@@ -1,5 +1,6 @@
 import { memo } from 'react'
 
+import PlaylistImport from '../../components/PlaylistImport'
 import Section from '../../components/Section'
 import AddMusicLocationType from './AddMusicLocationType'
 import IsClickPlayList from './IsClickPlayList'
@@ -17,6 +18,7 @@ export default memo(() => {
       <IsShowAlbumName />
       <IsShowInterval />
       <AddMusicLocationType />
+      <PlaylistImport />
     </Section>
   )
 })

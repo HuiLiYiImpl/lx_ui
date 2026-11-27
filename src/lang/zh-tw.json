@@ -527,5 +527,10 @@
   "version_title_new": "🌟 發現新版本 🌟",
   "version_title_unknown": "❓ 獲取最新版本資訊失敗 ❓",
   "version_title_update": "🚀 軟體更新 🚀",
-  "play_detail_no_lyric": "暫無歌詞"
+  "play_detail_no_lyric": "暫無歌詞",
+  "setting_playlist_import_title": "多平台歌單匯入",
+  "setting_playlist_import_desc": "支援貼上歌單分享口令、連結、酷狗碼或純文字歌單，自動辨識平台並匯入至「我的清單」",
+  "setting_playlist_import_btn": "匯入歌單",
+  "setting_playlist_import_clipboard_btn": "從剪貼簿匯入",
+  "setting_playlist_import_clipboard_empty": "剪貼簿為空"
 }
