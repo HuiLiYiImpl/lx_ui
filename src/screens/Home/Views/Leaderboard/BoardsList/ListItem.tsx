@@ -38,39 +38,54 @@ export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMe
   return (
     <Button
       ref={buttonRef}
-      style={{ ...styles.button, backgroundColor: index == longPressIndex ? theme['c-button-background-active'] : undefined }}
+      style={{
+        ...styles.button,
+        backgroundColor: index == longPressIndex
+          ? theme['c-button-background-active']
+          : active
+            ? theme['c-primary-alpha-900']
+            : undefined,
+      }}
       key={item.id} onLongPress={setPosition}
       onPress={() => { onBoundChange(item) }}
     >
       {
         active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
+          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={11} color={theme['c-primary']} />
           : null
       }
-      <Text style={styles.listName} size={14} textBreakStrategy="simple" color={active ? theme['c-primary-font-active'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
+      <Text
+        style={[styles.listName, active && styles.listNameActive]}
+        size={14}
+        textBreakStrategy="simple"
+        color={active ? theme['c-primary-dark-100'] : theme['c-font']}
+        numberOfLines={1}
+      >{item.name}</Text>
     </Button>
   )
 }
 
 const styles = createStyle({
   button: {
-    paddingLeft: 5,
-    paddingRight: 10,
-    paddingTop: 10,
-    paddingBottom: 10,
+    marginHorizontal: 8,
+    marginVertical: 2,
+    paddingLeft: 10,
+    paddingRight: 12,
+    paddingTop: 11,
+    paddingBottom: 11,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
   },
   listActiveIcon: {
-    // width: 18,
-    marginLeft: 3,
-    // paddingRight: 5,
+    marginRight: 4,
     textAlign: 'center',
   },
   listName: {
-    height: '100%',
-    justifyContent: 'center',
-    paddingLeft: 6,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
+    flex: 1,
+    fontWeight: '500',
+  },
+  listNameActive: {
+    fontWeight: '700',
   },
 })

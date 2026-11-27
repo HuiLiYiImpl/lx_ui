@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { View } from 'react-native'
-import Button from '@/components/common/Button'
+import { GlassSurface } from '@/components/common/GlassSurface'
+import { SpringPressable } from '@/components/common/Motion'
 
 import { createStyle } from '@/utils/tools'
 import { pop } from '@/navigation'
@@ -11,7 +12,6 @@ import { handleCollect, handlePlay } from './listAction'
 import songlistState from '@/store/songlist/state'
 import { useI18n } from '@/lang'
 import { useListInfo } from './state'
-// import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 
 export default memo(() => {
   const theme = useTheme()
@@ -32,17 +32,36 @@ export default memo(() => {
     void handleCollect(info.id, info.source, songlistState.listDetailInfo.info.name || info.name)
   }
 
+  const inkColor = theme.isDark ? '#F5F5F7' : '#111218'
+  const playTextColor = theme.isDark ? '#0D0E15' : '#FFFFFF'
+
   return (
     <View style={styles.container}>
-      <Button onPress={handleCollection} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('collect_songlist')}</Text>
-      </Button>
-      <Button onPress={handlePlayAll} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('play_all')}</Text>
-      </Button>
-      <Button onPress={back} style={styles.controlBtn}>
-        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('back')}</Text>
-      </Button>
+      <SpringPressable accessibilityRole="button" scaleTo={0.95} style={styles.flex} onPress={back}>
+        <GlassSurface variant="pill" borderRadius={999} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.42} style={styles.controlBtn}>
+          <Text style={styles.controlBtnText} color={inkColor}>{t('back')}</Text>
+        </GlassSurface>
+      </SpringPressable>
+      <SpringPressable accessibilityRole="button" scaleTo={0.95} style={styles.flex} onPress={handlePlayAll}>
+        <GlassSurface
+          variant="pill"
+          borderRadius={999}
+          liveBlur={false}
+          tintColor={theme['c-primary']}
+          borderColor="rgba(255, 255, 255, 0.24)"
+          highlightColor="rgba(255, 255, 255, 0.65)"
+          glowColor={theme['c-primary']}
+          glowIntensity={0.82}
+          style={styles.controlBtn}
+        >
+          <Text style={styles.controlBtnText} color={playTextColor}>{t('play_all')}</Text>
+        </GlassSurface>
+      </SpringPressable>
+      <SpringPressable accessibilityRole="button" scaleTo={0.95} style={styles.flex} onPress={handleCollection}>
+        <GlassSurface variant="pill" borderRadius={999} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.42} style={styles.controlBtn}>
+          <Text style={styles.controlBtnText} color={inkColor}>{t('collect_songlist')}</Text>
+        </GlassSurface>
+      </SpringPressable>
     </View>
   )
 })
@@ -53,19 +72,22 @@ const styles = createStyle({
     width: '100%',
     flexGrow: 0,
     flexShrink: 0,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  flex: {
+    flex: 1,
   },
   controlBtn: {
-    flexGrow: 1,
-    flexShrink: 1,
-    width: '33%',
-    paddingTop: 12,
-    paddingBottom: 12,
-    paddingLeft: 10,
-    paddingRight: 10,
+    minHeight: 42,
+    justifyContent: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   controlBtnText: {
-    fontSize: 13,
+    fontSize: 13.5,
+    fontWeight: '700',
     textAlign: 'center',
   },
 })
-

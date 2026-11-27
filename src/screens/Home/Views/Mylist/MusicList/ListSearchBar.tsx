@@ -1,13 +1,14 @@
 import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { Animated, View, TouchableOpacity } from 'react-native'
 
+import { GlassSurface } from '@/components/common/GlassSurface'
 import Text from '@/components/common/Text'
 import Input, { type InputType } from '@/components/common/Input'
 
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
+import { Icon } from '@/components/common/Icon'
 
 interface SearchInputProps {
   onSearch: (keywork: string) => void
@@ -16,6 +17,7 @@ type SearchInputType = InputType
 
 const SearchInput = forwardRef<SearchInputType, SearchInputProps>(({ onSearch }, ref) => {
   const [text, setText] = useState('')
+  const t = useI18n()
 
   const handleChangeText = (text: string) => {
     setText(text)
@@ -25,16 +27,15 @@ const SearchInput = forwardRef<SearchInputType, SearchInputProps>(({ onSearch },
   return (
     <Input
       onChangeText={handleChangeText}
-      placeholder="Search for something..."
+      placeholder={t('mylist_search_placeholder')}
+      accessibilityLabel={t('nav_search')}
       value={text}
       style={styles.input}
-      // onFocus={showTipList}
       clearBtn
       ref={ref}
     />
   )
 })
-
 
 export interface ListSearchBarProps {
   onSearch: (keywork: string) => void
@@ -47,7 +48,6 @@ export interface ListSearchBarType {
 
 export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, onExitSearch }, ref) => {
   const t = useI18n()
-  // const isGetDetailFailedRef = useRef(false)
   const [visible, setVisible] = useState(false)
   const [animatePlayed, setAnimatPlayed] = useState(true)
   const animFade = useRef(new Animated.Value(0)).current
@@ -68,18 +68,16 @@ export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, on
     },
   }))
 
-
   const handleShow = useCallback(() => {
-    // console.log('show List')
     setVisible(true)
     setAnimatPlayed(false)
     requestAnimationFrame(() => {
-      animTranslateY.setValue(-20)
+      animTranslateY.setValue(-16)
 
       Animated.parallel([
         Animated.timing(animFade, {
-          toValue: 0.92,
-          duration: 200,
+          toValue: 1,
+          duration: 180,
           useNativeDriver: true,
         }),
         Animated.timing(animTranslateY, {
@@ -98,12 +96,12 @@ export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, on
     Animated.parallel([
       Animated.timing(animFade, {
         toValue: 0,
-        duration: 200,
+        duration: 160,
         useNativeDriver: true,
       }),
       Animated.timing(animTranslateY, {
-        toValue: -20,
-        duration: 200,
+        toValue: -16,
+        duration: 160,
         useNativeDriver: true,
       }),
     ]).start(finished => {
@@ -113,26 +111,26 @@ export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, on
     })
   }, [animFade, animTranslateY])
 
-
   const animaStyle = useMemo(() => ({
     ...styles.container,
-    // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: animFade, // Bind opacity to animated value
+    opacity: animFade,
     transform: [
       { translateY: animTranslateY },
     ],
-  }), [animFade, animTranslateY, theme])
+  }), [animFade, animTranslateY])
 
   const component = useMemo(() => {
     return (
       <Animated.View style={animaStyle}>
-        <View style={styles.content}>
-          <SearchInput ref={searchInputRef} onSearch={onSearch} />
-        </View>
-        <TouchableOpacity onPress={onExitSearch} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{t('list_select_cancel')}</Text>
-        </TouchableOpacity>
+        <GlassSurface variant="pill" borderRadius={18} liveBlur={false} style={styles.glassBar}>
+          <View style={styles.content}>
+            <Icon name="search-2" rawSize={15} color={theme['c-500']} />
+            <SearchInput ref={searchInputRef} onSearch={onSearch} />
+          </View>
+          <TouchableOpacity activeOpacity={0.65} onPress={onExitSearch} style={styles.btn}>
+            <Text size={13} color={theme['c-primary']} style={styles.btnText}>{t('list_select_cancel')}</Text>
+          </TouchableOpacity>
+        </GlassSurface>
       </Animated.View>
     )
   }, [animaStyle, onSearch, onExitSearch, theme, t])
@@ -142,28 +140,34 @@ export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, on
 
 const styles = createStyle({
   container: {
-    flex: 1,
     position: 'absolute',
-    left: 0,
+    left: 16,
+    right: 16,
     top: 0,
-    width: '100%',
-    height: '100%',
+    height: 46,
+  },
+  glassBar: {
+    flex: 1,
     flexDirection: 'row',
-    paddingLeft: 10,
-    borderBottomWidth: BorderWidths.normal,
+    alignItems: 'center',
+    paddingLeft: 12,
   },
   content: {
     flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
+    gap: 4,
   },
   input: {
-    height: '100%',
+    height: 44,
   },
   btn: {
-    // flex: 1,
-    paddingLeft: 15,
-    paddingRight: 15,
+    paddingLeft: 12,
+    paddingRight: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btnText: {
+    fontWeight: '600',
   },
 })

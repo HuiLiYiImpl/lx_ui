@@ -1,8 +1,8 @@
 import { memo } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { StyleSheet, View, TouchableOpacity } from 'react-native'
 
 import Section from '../components/Section'
-// import Button from './components/Button'
+import BrandLogo from '@/components/common/BrandLogo'
 
 import { createStyle, openUrl } from '@/utils/tools'
 // import { showPactModal } from '@/navigation'
@@ -60,8 +60,15 @@ export default memo(() => {
   } as const
 
 
+  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(60, 60, 67, 0.12)'
+
   return (
     <Section title={t('setting_about')}>
+      <View style={[styles.brandCard, { borderBottomColor: separatorColor }]}>
+        <BrandLogo size={64} />
+        <Text size={19} style={styles.brandTitle}>LX Music</Text>
+        <Text size={12.5} color={theme['c-550']} style={styles.brandSub}>洛雪音乐</Text>
+      </View>
       <View style={styles.part}>
         <Text style={styles.text} >本软件完全免费，代码已开源。开源地址：</Text>
         <TouchableOpacity onPress={openHomePage}>
@@ -119,6 +126,23 @@ export default memo(() => {
 })
 
 const styles = createStyle({
+  brandCard: {
+    alignItems: 'center',
+    paddingTop: 12,
+    paddingBottom: 16,
+    marginBottom: 14,
+    marginHorizontal: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+  },
+  brandTitle: {
+    marginTop: 8,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  brandSub: {
+    fontWeight: '500',
+  },
   part: {
     marginLeft: 15,
     marginRight: 15,

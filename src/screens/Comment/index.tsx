@@ -1,8 +1,9 @@
 import { memo, useMemo, useEffect, useRef, useState, useCallback } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { StyleSheet, View, TouchableOpacity } from 'react-native'
 import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import Header from './components/Header'
 import { Icon } from '@/components/common/Icon'
+import { AnimatedSegmentedControl } from '@/components/common/Motion'
 import CommentHot from './CommentHot'
 import CommentNew from './CommentNew'
 import { createStyle, toast } from '@/utils/tools'
@@ -13,29 +14,8 @@ import { COMPONENT_IDS } from '@/config/constant'
 import { setComponentId } from '@/core/common'
 import PageContent from '@/components/PageContent'
 import playerState from '@/store/player/state'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { BorderWidths } from '@/theme'
 
 type ActiveId = 'hot' | 'new'
-
-const BAR_HEIGHT = scaleSizeH(34)
-
-const HeaderItem = ({ id, label, isActive, onPress }: {
-  id: ActiveId
-  label: string
-  isActive: boolean
-  onPress: (id: ActiveId) => void
-}) => {
-  const theme = useTheme()
-  // console.log(theme)
-  const components = useMemo(() => (
-    <TouchableOpacity style={styles.tabBtn} onPress={() => { !isActive && onPress(id) }}>
-      <Text color={isActive ? theme['c-primary-font-active'] : theme['c-font']}>{label}</Text>
-    </TouchableOpacity>
-  ), [isActive, theme, label, onPress, id])
-
-  return components
-}
 
 const HotCommentPage = memo(({ activeId, musicInfo, onUpdateTotal }: {
   activeId: ActiveId
@@ -128,17 +108,25 @@ export default memo(({ componentId }: {
   }, [])
 
   const commentComponent = useMemo(() => {
+    const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(60, 60, 67, 0.12)'
     return (
       <View style={styles.container}>
-        <View style={{ ...styles.tabHeader, borderBottomColor: theme['c-border-background'], height: BAR_HEIGHT }}>
-          <View style={styles.left}>
-            {tabs.map(({ id, label }) => <HeaderItem id={id} label={label} key={id} isActive={activeId == id} onPress={toggleTab} />)}
-          </View>
-          <View>
-            <TouchableOpacity onPress={refreshComment} style={{ ...styles.btn, width: BAR_HEIGHT }}>
-              <Icon name="available_updates" size={20} color={theme['c-600']} />
-            </TouchableOpacity>
-          </View>
+        <View style={{ ...styles.tabHeader, borderBottomColor: separatorColor }}>
+          <AnimatedSegmentedControl
+            options={tabs}
+            activeId={activeId}
+            onChange={toggleTab}
+            trackColor={theme['c-primary-alpha-900']}
+            pillColor={theme['c-content-background']}
+            activeTextColor={theme['c-primary-dark-100']}
+            inactiveTextColor={theme['c-550']}
+            fontSize={13}
+            minHeight={32}
+            style={styles.segmented}
+          />
+          <TouchableOpacity activeOpacity={0.65} onPress={refreshComment} style={[styles.btn, { backgroundColor: theme['c-primary-alpha-900'] }]}>
+            <Icon name="available_updates" size={17} color={theme['c-primary-dark-100']} />
+          </TouchableOpacity>
         </View>
         <PagerView
           ref={pagerViewRef}
@@ -186,29 +174,23 @@ const styles = createStyle({
   },
   tabHeader: {
     flexDirection: 'row',
-    // paddingLeft: 10,
-    paddingRight: 10,
-    // justifyContent: 'center',
-    borderBottomWidth: BorderWidths.normal,
-  },
-  left: {
-    flex: 1,
-    flexDirection: 'row',
-    paddingLeft: 5,
-  },
-  tabBtn: {
-    // flex: 1,
-    paddingLeft: 10,
-    paddingRight: 10,
     alignItems: 'center',
-    justifyContent: 'center',
-    height: '100%',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    paddingTop: 2,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  segmented: {
+    flex: 1,
   },
   btn: {
-    // flex: 1,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100%',
   },
   pagerView: {
     flex: 1,

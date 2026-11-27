@@ -17,10 +17,13 @@ export interface OnlineListProps {
   ListHeaderComponent?: ListProps['ListHeaderComponent']
   checkHomePagerIdle?: boolean
   rowType?: RowInfoType
+  bottomPadding?: number
+  skipFirstCount?: number
 }
 export interface OnlineListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean, showSource?: boolean) => void
   setStatus: (val: Status) => void
+  showMenuAt: (musicInfo: LX.Music.MusicInfoOnline, index: number, position: Position) => void
 }
 
 export default forwardRef<OnlineListType, OnlineListProps>(({
@@ -31,6 +34,8 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   ListHeaderComponent,
   checkHomePagerIdle = false,
   rowType,
+  bottomPadding = 156,
+  skipFirstCount = 0,
 }, ref) => {
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
@@ -46,6 +51,9 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
     },
     setStatus(val) {
       listRef.current?.setStatus(val)
+    },
+    showMenuAt(musicInfo, index, position) {
+      showMenu(musicInfo, index, position)
     },
   }))
 
@@ -93,6 +101,8 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           ListHeaderComponent={ListHeaderComponent}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
+          bottomPadding={bottomPadding}
+          skipFirstCount={skipFirstCount}
         />
         <MultipleModeBar
           ref={multipleModeBarRef}

@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
-
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Text from '@/components/common/Text'
+import { AnimatedSegmentedControl } from '@/components/common/Motion'
 import { useSettingValue } from '@/store/setting/hook'
+import { useTheme } from '@/store/theme/hook'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
 import styles from './style'
-import CheckBox from '@/components/common/CheckBox'
 
 type Align_Type = LX.AppSetting['playDetail.style.align']
 
@@ -16,42 +16,43 @@ const ALIGN_LIST = [
   'right',
 ] as const
 
-const useActive = (id: Align_Type) => {
-  const x = useSettingValue('playDetail.style.align')
-  const isActive = useMemo(() => x == id, [x, id])
-  return isActive
-}
-
-const Item = ({ id, name, change }: {
-  id: Align_Type
-  name: string
-  change: (id: Align_Type) => void
-}) => {
-  const isActive = useActive(id)
-  // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return <CheckBox marginBottom={3} check={isActive} label={name} onChange={() => { change(id) }} need />
-}
-
 export default () => {
   const t = useI18n()
+  const theme = useTheme()
+  const activeId = useSettingValue('playDetail.style.align')
   const list = useMemo(() => {
-    return ALIGN_LIST.map(id => ({ id, name: t(`play_detail_setting_lrc_align_${id}`) }))
+    return ALIGN_LIST.map(id => ({ id, label: t(`play_detail_setting_lrc_align_${id}`) }))
   }, [t])
 
   const setPosition = (id: Align_Type) => {
-    updateSetting({ 'playDetail.style.align': id })
+    if (id !== activeId) updateSetting({ 'playDetail.style.align': id })
   }
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_lrc_align')}</Text>
-      <View style={styles.content}>
-        <View style={styles.list}>
-          {
-            list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setPosition} />)
-          }
-        </View>
-      </View>
+      <Text size={13.5} color={theme['c-550']} style={localStyles.title}>{t('play_detail_setting_lrc_align')}</Text>
+      <AnimatedSegmentedControl
+        options={list}
+        activeId={activeId}
+        onChange={setPosition}
+        trackColor={theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(118, 118, 128, 0.12)'}
+        pillColor={theme['c-content-background']}
+        activeTextColor={theme['c-primary-dark-100']}
+        inactiveTextColor={theme['c-550']}
+        fontSize={13}
+        minHeight={34}
+        style={localStyles.segmented}
+      />
     </View>
   )
 }
+
+const localStyles = StyleSheet.create({
+  title: {
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  segmented: {
+    alignSelf: 'stretch',
+  },
+})

@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { StyleSheet, View, TouchableOpacity } from 'react-native'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
 // import { BorderWidths } from '@/theme'
 import { Icon } from '@/components/common/Icon'
@@ -43,36 +43,41 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
 
   const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
+  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(60, 60, 67, 0.1)'
+
   return (
-    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: ITEM_HEIGHT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)', opacity: isSupported ? 1 : 0.5 }}>
-      <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
+    <View style={{
+      ...styles.listItem,
+      width: rowInfo.rowWidth,
+      height: ITEM_HEIGHT,
+      backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
+      borderBottomColor: separatorColor,
+      opacity: isSupported ? 1 : 0.5,
+    }}>
+      <TouchableOpacity activeOpacity={0.65} style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         {
           active
-            ? <Icon style={styles.sn} name="play-outline" size={13} color={theme['c-primary-font']} />
-            : <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>
+            ? <Icon style={styles.sn} name="play-outline" size={14} color={theme['c-primary']} />
+            : <Text style={styles.sn} size={13} color={theme['c-400']}>{index + 1}</Text>
         }
         <View style={styles.itemInfo}>
-          {/* <View style={styles.listItemTitle}> */}
-          <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
-          {/* </View> */}
+          <Text size={14.5} style={active ? styles.titleTextActive : styles.titleText} color={active ? theme['c-primary'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
           <View style={styles.listItemSingle}>
             <Badge>{item.source.toUpperCase()}</Badge>
-            <Text style={styles.listItemSingleText} size={11} color={active ? theme['c-primary-alpha-200'] : theme['c-500']} numberOfLines={1}>
+            <Text style={styles.listItemSingleText} size={11.5} color={active ? theme['c-primary-alpha-200'] : theme['c-500']} numberOfLines={1}>
               {singer}
             </Text>
           </View>
         </View>
         {
           isShowInterval ? (
-            <Text size={12} color={active ? theme['c-primary-alpha-400'] : theme['c-250']} numberOfLines={1}>{item.interval}</Text>
+            <Text style={styles.intervalText} size={12} color={active ? theme['c-primary-alpha-400'] : theme['c-350']} numberOfLines={1}>{item.interval}</Text>
           ) : null
         }
       </TouchableOpacity>
-      {/* <View style={styles.listItemRight}> */}
-      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-        <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={12} />
+      <TouchableOpacity activeOpacity={0.6} onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
+        <Icon name="dots-vertical" style={{ color: theme['c-400'] }} size={13} />
       </TouchableOpacity>
-      {/* </View> */}
     </View>
   )
 }, (prevProps, nextProps) => {
@@ -89,13 +94,12 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
 
 const styles = createStyle({
   listItem: {
-    // width: '50%',
     flexDirection: 'row',
     flexWrap: 'nowrap',
-    // paddingLeft: 10,
+    paddingLeft: 4,
     paddingRight: 2,
     alignItems: 'center',
-    // borderBottomWidth: BorderWidths.normal,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   listItemLeft: {
     flex: 1,
@@ -106,34 +110,37 @@ const styles = createStyle({
   },
   sn: {
     width: 38,
-    // fontSize: 12,
     textAlign: 'center',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
     paddingLeft: 3,
     paddingRight: 3,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   itemInfo: {
     flexGrow: 1,
     flexShrink: 1,
-    // paddingTop: 10,
-    // paddingBottom: 10,
-    paddingRight: 2,
+    paddingRight: 6,
   },
-  // listItemTitle: {
-  //   flexGrow: 0,
-  //   flexShrink: 1,
-  // },
+  titleText: {
+    fontWeight: '500',
+    letterSpacing: -0.15,
+  },
+  titleTextActive: {
+    fontWeight: '600',
+    letterSpacing: -0.15,
+  },
+  intervalText: {
+    fontVariant: ['tabular-nums'],
+  },
   listItemSingle: {
     paddingTop: 3,
     flexDirection: 'row',
-    // alignItems: 'flex-end',
+    alignItems: 'center',
   },
   listItemSingleText: {
-    // backgroundColor: 'rgba(0,0,0,0.2)',
     flexGrow: 0,
     flexShrink: 1,
-    fontWeight: '300',
-    // fontSize: 15,
+    fontWeight: '400',
   },
   // listItemBadge: {
   //   // fontSize: 10,

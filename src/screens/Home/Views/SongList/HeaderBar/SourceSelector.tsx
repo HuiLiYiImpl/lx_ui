@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { createStyle } from '@/utils/tools'
 import SourceSelector, {
   type SourceSelectorType as _SourceSelectorType,
@@ -30,16 +31,20 @@ export default forwardRef<SourceSelectorType, SourceSelectorProps>(({ style, onS
     },
   }), [])
 
-
   return (
-    <View style={StyleSheet.compose<ViewStyle>(styles.selector, style)}>
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />
+    <View style={StyleSheet.compose(styles.selector, style)}>
+      <GlassSurface variant="pill" borderRadius={17} liveBlur={false} style={styles.pill}>
+        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center fontSize={12.5} />
+      </GlassSurface>
     </View>
   )
 })
 
 const styles = createStyle({
   selector: {
-    // width: 86,
+    justifyContent: 'center',
+  },
+  pill: {
+    height: 34,
   },
 })

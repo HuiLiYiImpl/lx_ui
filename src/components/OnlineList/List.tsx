@@ -31,6 +31,8 @@ export interface ListProps {
   ListHeaderComponent?: FlatListType['ListEmptyComponent']
   checkHomePagerIdle: boolean
   rowType?: RowInfoType
+  bottomPadding?: number
+  skipFirstCount?: number
 }
 export interface ListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
@@ -55,6 +57,8 @@ const List = forwardRef<ListType, ListProps>(({
   ListHeaderComponent,
   checkHomePagerIdle,
   rowType,
+  bottomPadding = 156,
+  skipFirstCount = 0,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
@@ -180,10 +184,16 @@ const List = forwardRef<ListType, ListProps>(({
   }
 
 
+  const effectiveSkip = skipFirstCount > 0 && currentList.length > skipFirstCount ? skipFirstCount : 0
+  const displayList = useMemo(
+    () => (effectiveSkip > 0 ? currentList.slice(effectiveSkip) : currentList),
+    [currentList, effectiveSkip],
+  )
+
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
     <ListItem
       item={item}
-      index={index}
+      index={index + effectiveSkip}
       showSource={showSource}
       onPress={handlePress}
       onLongPress={handleLongPress}
@@ -223,17 +233,17 @@ const List = forwardRef<ListType, ListProps>(({
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+      <View style={{ width: '100%', paddingBottom: (visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0) + bottomPadding }} >
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )
-  }, [onLoadMore, status, visibleMultiSelect])
+  }, [bottomPadding, onLoadMore, status, visibleMultiSelect])
 
   return (
     <FlatList
       ref={flatListRef}
       style={styles.list}
-      data={currentList}
+      data={displayList}
       numColumns={rowInfo.current.rowNum}
       horizontal={false}
       maxToRenderPerBatch={4}

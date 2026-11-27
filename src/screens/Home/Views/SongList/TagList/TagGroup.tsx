@@ -1,6 +1,6 @@
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import Button from '@/components/common/Button'
+import { SpringPressable } from '@/components/common/Motion'
 import { type TagInfoItem } from '@/store/songlist/state'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
@@ -15,29 +15,32 @@ export interface TagGroupProps {
 
 export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
   const theme = useTheme()
+  const activeTextColor = theme.isDark ? theme['c-000'] : '#FFFFFF'
+
   return (
-    <View>
+    <View style={styles.group}>
       {
         name
-          ? <Text style={styles.tagTypeTitle} color={theme['c-font-label']}>{name}</Text>
+          ? <Text size={13} style={styles.tagTypeTitle} color={theme['c-550']}>{name}</Text>
           : null
       }
       <View style={styles.tagTypeList}>
         {list.map(item => (
           activeId == item.id
             ? (
-                <View style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }} key={item.id}>
-                  <Text style={styles.tagButtonText} color={theme['c-primary-font-active']}>{item.name}</Text>
+                <View style={[styles.tagButton, { backgroundColor: theme['c-primary'], borderColor: theme['c-primary'] }]} key={item.id}>
+                  <Text style={styles.tagButtonTextActive} color={activeTextColor}>{item.name}</Text>
                 </View>
               )
             : (
-                <Button
-                  style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }}
+                <SpringPressable
+                  scaleTo={0.94}
+                  style={[styles.tagButton, { backgroundColor: theme['c-primary-alpha-900'], borderColor: theme['c-primary-alpha-800'] }]}
                   key={item.id}
                   onPress={() => { onTagChange(item.name, item.id) }}
                 >
-                  <Text style={styles.tagButtonText} color={theme['c-font']} >{item.name}</Text>
-                </Button>
+                  <Text style={styles.tagButtonText} color={theme['c-font']}>{item.name}</Text>
+                </SpringPressable>
               )
 
         ))}
@@ -47,25 +50,33 @@ export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
 }
 
 const styles = createStyle({
+  group: {
+    marginBottom: 6,
+  },
   tagTypeTitle: {
-    marginTop: 15,
+    marginTop: 14,
     marginBottom: 10,
+    fontWeight: '600',
   },
   tagTypeList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: 8,
   },
   tagButton: {
-    // marginRight: 10,
-    borderRadius: 4,
-    marginRight: 10,
-    marginBottom: 10,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   tagButtonText: {
     fontSize: 13,
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingTop: 8,
-    paddingBottom: 8,
+    fontWeight: '500',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  tagButtonTextActive: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
   },
 })

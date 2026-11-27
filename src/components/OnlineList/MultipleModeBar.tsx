@@ -1,16 +1,16 @@
 import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { Animated, View, TouchableOpacity } from 'react-native'
 
+import { GlassSurface } from '@/components/common/GlassSurface'
 import Text from '@/components/common/Text'
 import Button from '@/components/common/Button'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
 import { scaleSizeH } from '@/utils/pixelRatio'
 
 export type SelectMode = 'single' | 'range'
 
-export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(40)
+export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(44)
 
 export interface MultipleModeBarProps {
   onSwitchMode: (mode: SelectMode) => void
@@ -25,7 +25,6 @@ export interface MultipleModeBarType {
 }
 
 export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll, onSwitchMode, onExitSelectMode }, ref) => {
-  // const isGetDetailFailedRef = useRef(false)
   const [visible, setVisible] = useState(false)
   const [animatePlayed, setAnimatPlayed] = useState(true)
   const animFade = useRef(new Animated.Value(0)).current
@@ -50,16 +49,15 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
   }))
 
   const handleShow = useCallback(() => {
-    // console.log('show List')
     setVisible(true)
     setAnimatPlayed(false)
     requestAnimationFrame(() => {
-      animTranslateY.setValue(20)
+      animTranslateY.setValue(-16)
 
       Animated.parallel([
         Animated.timing(animFade, {
-          toValue: 0.92,
-          duration: 200,
+          toValue: 1,
+          duration: 180,
           useNativeDriver: true,
         }),
         Animated.timing(animTranslateY, {
@@ -78,12 +76,12 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
     Animated.parallel([
       Animated.timing(animFade, {
         toValue: 0,
-        duration: 200,
+        duration: 160,
         useNativeDriver: true,
       }),
       Animated.timing(animTranslateY, {
-        toValue: 20,
-        duration: 200,
+        toValue: -16,
+        duration: 160,
         useNativeDriver: true,
       }),
     ]).start(finished => {
@@ -93,17 +91,13 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
     })
   }, [animFade, animTranslateY])
 
-
   const animaStyle = useMemo(() => ({
     ...styles.container,
-    height: MULTI_SELECT_BAR_HEIGHT,
-    // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: animFade, // Bind opacity to animated value
+    opacity: animFade,
     transform: [
       { translateY: animTranslateY },
     ],
-  }), [animFade, animTranslateY, theme])
+  }), [animFade, animTranslateY])
 
   const handleSelectAll = useCallback(() => {
     const selectAll = !isSelectAll
@@ -111,50 +105,75 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
     onSelectAll(selectAll)
   }, [isSelectAll, onSelectAll])
 
+  const activePillBg = theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(17, 18, 24, 0.08)'
+  const inkColor = theme.isDark ? '#F5F5F7' : '#111218'
+
   const component = useMemo(() => {
     return (
       <Animated.View style={animaStyle}>
-        <View style={styles.switchBtn}>
-          <Button onPress={() => { onSwitchMode('single') }} style={{ ...styles.btn, backgroundColor: selectMode == 'single' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
-          </Button>
-          <Button onPress={() => { onSwitchMode('range') }} style={{ ...styles.btn, backgroundColor: selectMode == 'range' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
-          </Button>
-        </View>
-        <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
-        </TouchableOpacity>
+        <GlassSurface variant="dock" borderRadius={18} blurRadius={22} liveBlur style={[styles.glassBar, { height: MULTI_SELECT_BAR_HEIGHT }]}>
+          <View style={styles.switchBtn}>
+            <Button onPress={() => { onSwitchMode('single') }} style={[styles.modeBtn, selectMode == 'single' && { backgroundColor: activePillBg }]}>
+              <Text size={13} color={selectMode == 'single' ? theme['c-primary'] : inkColor} style={selectMode == 'single' ? styles.activeText : styles.btnText}>
+                {global.i18n.t('list_select_single')}
+              </Text>
+            </Button>
+            <Button onPress={() => { onSwitchMode('range') }} style={[styles.modeBtn, selectMode == 'range' && { backgroundColor: activePillBg }]}>
+              <Text size={13} color={selectMode == 'range' ? theme['c-primary'] : inkColor} style={selectMode == 'range' ? styles.activeText : styles.btnText}>
+                {global.i18n.t('list_select_range')}
+              </Text>
+            </Button>
+          </View>
+          <TouchableOpacity activeOpacity={0.65} onPress={handleSelectAll} style={styles.btn}>
+            <Text size={13} color={theme['c-primary']} style={styles.activeText}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.65} onPress={onExitSelectMode} style={styles.btn}>
+            <Text size={13} color={inkColor} style={styles.btnText}>{global.i18n.t('list_select_cancel')}</Text>
+          </TouchableOpacity>
+        </GlassSurface>
       </Animated.View>
     )
-  }, [animaStyle, selectMode, theme, handleSelectAll, isSelectAll, onExitSelectMode, onSwitchMode])
+  }, [activePillBg, animaStyle, selectMode, theme, inkColor, handleSelectAll, isSelectAll, onExitSelectMode, onSwitchMode])
 
   return !visible && animatePlayed ? null : component
 })
 
 const styles = createStyle({
   container: {
-    flex: 1,
     position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: '100%',
-    // height: 40,
+    left: 14,
+    right: 14,
+    top: 6,
+    zIndex: 10,
+    elevation: 12,
+  },
+  glassBar: {
     flexDirection: 'row',
-    borderBottomWidth: BorderWidths.normal,
+    alignItems: 'center',
+    paddingHorizontal: 6,
   },
   switchBtn: {
     flexDirection: 'row',
     flex: 1,
+    gap: 4,
   },
-  btn: {
-    // flex: 1,
-    paddingLeft: 18,
-    paddingRight: 18,
+  modeBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnText: {
+    fontWeight: '500',
+  },
+  activeText: {
+    fontWeight: '700',
   },
 })

@@ -1,158 +1,111 @@
-import { View, TouchableOpacity } from 'react-native'
-// import Button from '@/components/common/Button'
-// import { navigations } from '@/navigation'
-// import { BorderWidths } from '@/theme'
-import { useTheme } from '@/store/theme/hook'
-import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
+import { StyleSheet, View } from 'react-native'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { Icon } from '@/components/common/Icon'
-import Text from '@/components/common/Text'
+import { SpringPressable } from '@/components/common/Motion'
 import StatusBar from '@/components/common/StatusBar'
+import Text from '@/components/common/Text'
+import { setNavActiveId } from '@/core/common'
+import { useI18n } from '@/lang'
+import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
+import commonState from '@/store/common/state'
 import { useSettingValue } from '@/store/setting/hook'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { HEADER_HEIGHT } from '@/config/constant'
-import { type InitState as CommonState } from '@/store/common/state'
-import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
+import { useTheme } from '@/store/theme/hook'
+import { LeaderboardSourceDropdown } from '../Views/Leaderboard/Vertical/HeaderBar/SourceSelector'
+import SearchTypeSelector from '../Views/Search/SearchTypeSelector'
 
-const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
-  nav_search: <SearchTypeSelector />,
-}
-
-
-// const LeftTitle = () => {
-//   const id = useNavActiveId()
-//   const t = useI18n()
-
-//   return <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
-// }
-const LeftHeader = () => {
+export default function Header() {
   const theme = useTheme()
   const id = useNavActiveId()
-  const t = useI18n()
   const statusBarHeight = useStatusbarHeight()
-
-  const openMenu = () => {
-    global.app_event.changeMenuVisible(true)
-  }
-
-  return (
-    <View style={{
-      ...styles.container,
-      height: scaleSizeH(HEADER_HEIGHT) + statusBarHeight,
-      paddingTop: statusBarHeight,
-    }}>
-      <View style={styles.left}>
-        <TouchableOpacity style={styles.btn} onPress={openMenu}>
-          <Icon color={theme['c-font']} name="menu" size={18} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.titleBtn} onPress={openMenu}>
-          <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
-        </TouchableOpacity>
-      </View>
-      {headerComponents[id] ?? null}
-
-      {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
-        <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
-      </TouchableOpacity> */}
-    </View>
-  )
-}
-
-
-// const RightTitle = () => {
-//   const id = useNavActiveId()
-//   const t = useI18n()
-
-//   return <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
-// }
-const RightHeader = () => {
-  const theme = useTheme()
+  const drawerPosition = useSettingValue('common.drawerLayoutPosition')
   const t = useI18n()
-  const id = useNavActiveId()
-  const statusBarHeight = useStatusbarHeight()
-
-  const openMenu = () => {
-    global.app_event.changeMenuVisible(true)
-  }
-  return (
-    <View style={{
-      ...styles.container,
-      height: scaleSizeH(HEADER_HEIGHT) + statusBarHeight,
-      paddingTop: statusBarHeight,
-    }}>
-      <View style={styles.left}>
-        <TouchableOpacity style={styles.titleBtn} onPress={openMenu}>
-          <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
-        </TouchableOpacity>
-      </View>
-      {headerComponents[id] ?? null}
-      <TouchableOpacity style={styles.btn} onPress={openMenu}>
-        <Icon color={theme['c-font']} name="menu" size={18} />
-      </TouchableOpacity>
-      {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
-        <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
-      </TouchableOpacity> */}
-    </View>
-  )
-}
-
-const Header = () => {
-  const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
+  const isSettings = id === 'nav_setting'
+  const inkColor = theme.isDark ? '#F5F5F7' : '#111218'
 
   return (
     <>
       <StatusBar />
-      {
-        drawerLayoutPosition == 'left'
-          ? <LeftHeader />
-          : <RightHeader />
-      }
+      <View style={{ paddingTop: statusBarHeight + 4 }}>
+        <View style={[styles.topBar, !isSettings && drawerPosition === 'right' && styles.rightDrawer]}>
+          <SpringPressable
+            accessibilityRole="button"
+            accessibilityLabel={t(isSettings ? 'back' : 'nav_menu')}
+            scaleTo={0.88}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            onPress={() => {
+              if (isSettings) setNavActiveId(commonState.lastNavActiveId)
+              else global.app_event.changeMenuVisible(true)
+            }}
+          >
+            <GlassSurface variant="circle" borderRadius={21} blurRadius={18} glowColor={theme['c-primary']} glowIntensity={0.44} style={styles.circleBtn}>
+              <Icon name={isSettings ? 'chevron-left' : 'menu'} rawSize={18} color={inkColor} />
+            </GlassSurface>
+          </SpringPressable>
 
+          <View style={styles.spacer} />
+
+          {!isSettings
+            ? (
+                <SpringPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nav_setting')}
+                  scaleTo={0.88}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  onPress={() => { setNavActiveId('nav_setting') }}
+                >
+                  <GlassSurface
+                    variant="circle"
+                    borderRadius={21}
+                    blurRadius={18}
+                    tintColor={theme.isDark ? 'rgba(255, 214, 102, 0.20)' : 'rgba(255, 224, 96, 0.62)'}
+                    glowColor="#F59E0B"
+                    glowIntensity={0.62}
+                    style={styles.circleBtn}
+                  >
+                    <Icon name="setting" rawSize={18} color={inkColor} />
+                  </GlassSurface>
+                </SpringPressable>
+              )
+            : null}
+        </View>
+
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" numberOfLines={1} size={30} color={inkColor} style={styles.title}>{t(id)}</Text>
+          {id === 'nav_top' ? <LeaderboardSourceDropdown /> : null}
+          {id === 'nav_search' ? <SearchTypeSelector /> : null}
+        </View>
+      </View>
     </>
   )
 }
 
-
-const styles = createStyle({
-  container: {
-    // width: '100%',
-    paddingRight: 5,
+const styles = StyleSheet.create({
+  topBar: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 8,
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-    zIndex: 10,
   },
-  left: {
-    flex: 1,
+  rightDrawer: { flexDirection: 'row-reverse' },
+  spacer: { flex: 1 },
+  circleBtn: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleRow: {
+    paddingHorizontal: 18,
+    paddingBottom: 6,
     flexDirection: 'row',
-    paddingLeft: 5,
     alignItems: 'center',
-    height: '100%',
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  btn: {
-    // flex: 1,
-    width: HEADER_HEIGHT,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '100%',
-  },
-  titleBtn: {
+  title: {
     flex: 1,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-    height: '100%',
-    justifyContent: 'center',
-  },
-  leftTitle: {
-    paddingLeft: 14,
-    paddingRight: 16,
-  },
-  rightTitle: {
-    paddingLeft: 16,
-    paddingRight: 16,
+    fontWeight: '800',
+    letterSpacing: -0.9,
   },
 })
-
-export default Header

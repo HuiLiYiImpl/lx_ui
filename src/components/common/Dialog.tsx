@@ -1,56 +1,63 @@
-import { useImperativeHandle, forwardRef, useMemo, useRef } from 'react'
-import { View, TouchableHighlight } from 'react-native'
+import { useCallback, useImperativeHandle, forwardRef, useMemo, useRef } from 'react'
+import { Animated, StyleSheet, TouchableWithoutFeedback, View, TouchableOpacity } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { Icon } from '@/components/common/Icon'
+import { MOTION_DUR, MOTION_EASE, useReducedMotion } from '@/components/common/Motion'
 import { useKeyboard } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-import { scaleSizeH } from '@/utils/pixelRatio'
 
-const HEADER_HEIGHT = 20
 const styles = createStyle({
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.38)',
+  },
   centeredView: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 20,
   },
   modalView: {
-    maxWidth: '90%',
-    minWidth: '60%',
-    maxHeight: '78%',
-    // backgroundColor: 'white',
-    borderRadius: 4,
-    // shadowColor: '#000',
-    // shadowOffset: {
-    //   width: 0,
-    //   height: 2,
-    // },
-    // shadowOpacity: 0.25,
-    // shadowRadius: 4,
-    elevation: 3,
+    maxWidth: '92%',
+    minWidth: '72%',
+    maxHeight: '80%',
+  },
+  glassBody: {
+    width: '100%',
+    maxHeight: '100%',
+    flexShrink: 1,
+  },
+  glassBodyFill: {
+    width: '100%',
+    flex: 1,
   },
   header: {
     flexGrow: 0,
     flexShrink: 0,
     flexDirection: 'row',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    height: HEADER_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 16,
+    paddingRight: 12,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: {
-    paddingLeft: 5,
-    paddingRight: 25,
-    lineHeight: HEADER_HEIGHT,
+    flex: 1,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    paddingRight: 10,
   },
   closeBtn: {
-    position: 'absolute',
-    right: 0,
-    borderTopRightRadius: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     flexGrow: 0,
     flexShrink: 0,
-    height: HEADER_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -80,32 +87,133 @@ export default forwardRef<DialogType, DialogProps>(({
   height,
 }: DialogProps, ref) => {
   const theme = useTheme()
+  const reducedMotion = useReducedMotion()
   const { keyboardShown, keyboardHeight } = useKeyboard()
   const modalRef = useRef<ModalType>(null)
+  const animScale = useRef(new Animated.Value(0.88)).current
+  const animOpacity = useRef(new Animated.Value(0)).current
+  const animBackdrop = useRef(new Animated.Value(0)).current
+  const isClosing = useRef(false)
+
+  // 可逆关闭动效：先执行缓入缩回退场，再卸载弹窗
+  const closeWithAnimation = useCallback(() => {
+    if (isClosing.current) return
+    isClosing.current = true
+    const dur = reducedMotion ? 100 : MOTION_DUR.exitFast
+    Animated.parallel([
+      Animated.timing(animScale, {
+        toValue: reducedMotion ? 1 : 0.92,
+        duration: dur,
+        easing: MOTION_EASE.in,
+        useNativeDriver: true,
+      }),
+      Animated.timing(animOpacity, {
+        toValue: 0,
+        duration: dur,
+        easing: MOTION_EASE.in,
+        useNativeDriver: true,
+      }),
+      Animated.timing(animBackdrop, {
+        toValue: 0,
+        duration: dur,
+        easing: MOTION_EASE.in,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      isClosing.current = false
+      modalRef.current?.setVisible(false)
+    })
+  }, [animBackdrop, animOpacity, animScale, reducedMotion])
 
   useImperativeHandle(ref, () => ({
     setVisible(visible: boolean) {
-      modalRef.current?.setVisible(visible)
+      if (visible) {
+        isClosing.current = false
+        animScale.setValue(reducedMotion ? 1 : 0.88)
+        animOpacity.setValue(0)
+        animBackdrop.setValue(0)
+        modalRef.current?.setVisible(true)
+        Animated.parallel([
+          reducedMotion
+            ? Animated.timing(animScale, { toValue: 1, duration: 100, useNativeDriver: true })
+            : Animated.spring(animScale, {
+              toValue: 1,
+              speed: 24,
+              bounciness: 5,
+              useNativeDriver: true,
+            }),
+          Animated.timing(animOpacity, {
+            toValue: 1,
+            duration: reducedMotion ? 100 : MOTION_DUR.small,
+            easing: MOTION_EASE.out,
+            useNativeDriver: true,
+          }),
+          Animated.timing(animBackdrop, {
+            toValue: 1,
+            duration: reducedMotion ? 100 : MOTION_DUR.small,
+            easing: MOTION_EASE.out,
+            useNativeDriver: true,
+          }),
+        ]).start()
+      } else {
+        closeWithAnimation()
+      }
     },
-  }))
+  }), [animBackdrop, animOpacity, animScale, closeWithAnimation, reducedMotion])
+
+  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(60, 60, 67, 0.12)'
 
   const closeBtnComponent = useMemo(() => {
     return closeBtn
-      ? <TouchableHighlight style={{ ...styles.closeBtn, width: scaleSizeH(HEADER_HEIGHT) }} underlayColor={theme['c-primary-dark-200-alpha-600']} onPress={() => modalRef.current?.setVisible(false)}>
-          <Icon name="close" color={theme['c-primary-dark-500-alpha-500']} size={10} />
-        </TouchableHighlight>
+      ? <TouchableOpacity
+          activeOpacity={0.65}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ ...styles.closeBtn, backgroundColor: theme['c-primary-alpha-900'] }}
+          onPress={closeWithAnimation}
+        >
+          <Icon name="close" color={theme['c-550']} size={11} />
+        </TouchableOpacity>
       : null
-  }, [closeBtn, theme])
+  }, [closeBtn, closeWithAnimation, theme])
 
   return (
-    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.3)" ref={modalRef}>
-      <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
-          <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}>
-            <Text style={styles.title} size={13} color={theme['c-primary-light-1000']} numberOfLines={1}>{title}</Text>
-            {closeBtnComponent}
-          </View>
-          {children}
+    <Modal
+      animationType="none"
+      onHide={onHide}
+      keyHide={false}
+      bgHide={false}
+      bgColor="transparent"
+      onRequestClose={() => { if (keyHide) closeWithAnimation() }}
+      ref={modalRef}
+    >
+      <View style={StyleSheet.absoluteFill}>
+        <TouchableWithoutFeedback onPress={() => { if (bgHide) closeWithAnimation() }}>
+          <Animated.View style={[styles.backdrop, { opacity: animBackdrop }]} />
+        </TouchableWithoutFeedback>
+        <View pointerEvents="box-none" style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
+          <Animated.View
+            style={[
+              styles.modalView,
+              {
+                height,
+                opacity: animOpacity,
+                transform: [{ scale: animScale }],
+              },
+            ]}
+            onStartShouldSetResponder={() => true}
+          >
+            <GlassSurface variant="sheet" borderRadius={24} blurRadius={26} liveBlur style={height ? styles.glassBodyFill : styles.glassBody}>
+              {(title || closeBtn)
+                ? (
+                    <View style={{ ...styles.header, borderBottomColor: separatorColor }}>
+                      <Text style={styles.title} size={15} color={theme['c-font']} numberOfLines={1}>{title}</Text>
+                      {closeBtnComponent}
+                    </View>
+                  )
+                : null}
+              {children}
+            </GlassSurface>
+          </Animated.View>
         </View>
       </View>
     </Modal>

@@ -1,18 +1,14 @@
 import { useRef, forwardRef, useImperativeHandle } from 'react'
-// import { Icon } from '@/components/common/Icon'
-import Button from '@/components/common/Button'
-// import { navigations } from '@/navigation'
+import { GlassSurface } from '@/components/common/GlassSurface'
+import { SpringPressable } from '@/components/common/Motion'
 import Modal, { type ModalType } from './Modal'
 import { type Source } from '@/store/songlist/state'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
-
-// export interface OpenListProps {
-//   onTagChange: (name: string, id: string) => void
-// }
 
 export interface OpenListType {
   setInfo: (source: Source) => void
@@ -20,6 +16,7 @@ export interface OpenListType {
 
 export default forwardRef<OpenListType, {}>((props, ref) => {
   const t = useI18n()
+  const theme = useTheme()
   const modalRef = useRef<ModalType>(null)
   const songlistInfoRef = useRef<{ source: Source }>({ source: 'kw' })
 
@@ -30,7 +27,6 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
   }))
 
   const handleOpenSonglist = (id: string) => {
-    // console.log(id, songlistInfoRef.current.source)
     navigations.pushSonglistDetailScreen(commonState.componentIds.home!, {
       play_count: undefined,
       id,
@@ -42,27 +38,29 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
     })
   }
 
-  // const handleSourceChange: ModalProps['onSourceChange'] = (source) => {
-  //   songlistInfoRef.current.source = source
-  // }
-
-
   return (
     <>
-      <Button style={styles.button} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}>
-        <Text>{t('songlist_open')}</Text>
-      </Button>
+      <SpringPressable scaleTo={0.94} style={styles.wrap} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}>
+        <GlassSurface variant="pill" borderRadius={17} liveBlur={false} style={styles.button}>
+          <Text size={12.5} color={theme.isDark ? '#F5F5F7' : '#111218'} style={styles.label}>{t('songlist_open')}</Text>
+        </GlassSurface>
+      </SpringPressable>
       <Modal ref={modalRef} onOpenId={handleOpenSonglist} />
     </>
   )
 })
 
 const styles = createStyle({
+  wrap: {
+    justifyContent: 'center',
+  },
   button: {
-    // backgroundColor: '#ccc',
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingLeft: 12,
-    paddingRight: 12,
+    paddingHorizontal: 11,
+  },
+  label: {
+    fontWeight: '600',
   },
 })

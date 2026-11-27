@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { View, TouchableOpacity, type ImageSourcePropType } from 'react-native'
+import { StyleSheet, View, type ImageSourcePropType } from 'react-native'
 import { setTheme } from '@/core/theme'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
@@ -12,6 +12,7 @@ import { createStyle } from '@/utils/tools'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { Icon } from '@/components/common/Icon'
 import ImageBackground from '@/components/common/ImageBackground'
+import { SpringPressable } from '@/components/common/Motion'
 
 const useActive = (id: string) => {
   const activeThemeId = useSettingValue('theme.id')
@@ -32,18 +33,18 @@ const ThemeItem = ({ id, name, color, image, setTheme, showAll }: {
 
   return (
     showAll || isActive ? (
-      <TouchableOpacity style={{ ...styles.item, width: scaleSizeH(ITEM_HEIGHT) }} activeOpacity={0.5} onPress={() => { setTheme(id) }}>
+      <SpringPressable scaleTo={0.92} style={{ ...styles.item, width: scaleSizeH(ITEM_HEIGHT) }} onPress={() => { setTheme(id) }}>
         <View style={{ ...styles.colorContent, width: scaleSizeH(COLOR_ITEM_HEIGHT), borderColor: isActive ? color : 'transparent' }}>
           {
             image
               ? <ImageBackground style={{ ...styles.imageContent, width: scaleSizeH(IMAGE_HEIGHT), backgroundColor: color }}
-                  imageStyle={{ borderRadius: 4 }}
+                  imageStyle={{ borderRadius: 9 }}
                   source={image} />
               : <View style={{ ...styles.imageContent, width: scaleSizeH(IMAGE_HEIGHT), backgroundColor: color }}></View>
             }
         </View>
-        <Text style={styles.name} size={12} color={isActive ? color : theme['c-font']} numberOfLines={1}>{name}</Text>
-      </TouchableOpacity>
+        <Text style={[styles.name, isActive && styles.nameActive]} size={11.5} color={isActive ? color : theme['c-font']} numberOfLines={1}>{name}</Text>
+      </SpringPressable>
     ) : null
   )
 }
@@ -58,10 +59,14 @@ const MoreBtn = ({ showAll, setShowAll }: {
   return (
     showAll ? null
       : (
-          <TouchableOpacity style={styles.moreBtn} activeOpacity={0.5} onPress={() => { setShowAll(!showAll) }}>
-            <Text size={14} color={theme['c-primary-font']} numberOfLines={1}>{t('setting_basic_theme_more_btn_show')}</Text>
-            <Icon name="chevron-right" size={12} color={theme['c-primary-font']} />
-          </TouchableOpacity>
+          <SpringPressable
+            scaleTo={0.94}
+            style={[styles.moreBtn, { backgroundColor: theme['c-primary-alpha-900'], borderColor: theme['c-primary-alpha-800'] }]}
+            onPress={() => { setShowAll(!showAll) }}
+          >
+            <Text size={13} style={styles.moreBtnText} color={theme['c-primary-dark-100']} numberOfLines={1}>{t('setting_basic_theme_more_btn_show')}</Text>
+            <Icon name="chevron-right" size={11} color={theme['c-primary-dark-100']} />
+          </SpringPressable>
         )
 
   )
@@ -120,43 +125,48 @@ export default memo(() => {
   )
 })
 
-const ITEM_HEIGHT = 62
-const COLOR_ITEM_HEIGHT = 36
-const IMAGE_HEIGHT = 29
+const ITEM_HEIGHT = 64
+const COLOR_ITEM_HEIGHT = 40
+const IMAGE_HEIGHT = 32
 const styles = createStyle({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 10,
-    marginTop: 5,
+    marginTop: 6,
   },
   item: {
-    // marginRight: 15,
     alignItems: 'center',
-    // marginTop: 5,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
   },
   colorContent: {
     height: COLOR_ITEM_HEIGHT,
-    borderRadius: 4,
-    borderWidth: 1.6,
+    borderRadius: 12,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
   },
   imageContent: {
     height: IMAGE_HEIGHT,
-    borderRadius: 4,
-    // elevation: 1,
+    borderRadius: 9,
   },
   name: {
-    marginTop: 2,
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  nameActive: {
+    fontWeight: '700',
   },
   moreBtn: {
-    marginLeft: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
-    // justifyContent: 'center',
-    gap: 8,
+    gap: 6,
+  },
+  moreBtnText: {
+    fontWeight: '600',
   },
 })

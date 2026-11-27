@@ -1,89 +1,80 @@
-import { memo, useMemo } from 'react'
-import { View } from 'react-native'
+import { memo, useCallback, useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { LIST_IDS } from '@/config/constant'
+import { navigations } from '@/navigation'
+import commonState from '@/store/common/state'
+import { usePlayerMusicInfo } from '@/store/player/hook'
+import playerState from '@/store/player/state'
+import { useSettingValue } from '@/store/setting/hook'
+import { useTheme } from '@/store/theme/hook'
 import { useKeyboard } from '@/utils/hooks'
-
+import { GlassSurface } from '@/components/common/GlassSurface'
+import { SpringPressable } from '@/components/common/Motion'
+import { preloadBackdropPalette } from '@/screens/PlayDetail/Vertical/components/Backdrop'
 import Pic from './components/Pic'
 import Title from './components/Title'
 import PlayInfo from './components/PlayInfo'
 import ControlBtn from './components/ControlBtn'
-import { createStyle } from '@/utils/tools'
-// import { useSettingValue } from '@/store/setting/hook'
-import { useTheme } from '@/store/theme/hook'
-import { useSettingValue } from '@/store/setting/hook'
-
 
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
-  // const { onLayout, ...layout } = useLayout()
   const { keyboardShown } = useKeyboard()
-  const theme = useTheme()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
+  const musicInfo = usePlayerMusicInfo()
+  const theme = useTheme()
 
-  const playerComponent = useMemo(() => (
-    <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
-      <Pic isHome={isHome} />
-      <View style={styles.center}>
-        <Title isHome={isHome} />
-        {/* <View style={{ ...styles.row, justifyContent: 'space-between' }}>
-          <PlayTime />
-        </View> */}
-        <PlayInfo isHome={isHome} />
-      </View>
-      <View style={styles.right}>
-        <ControlBtn />
-      </View>
-    </View>
-  ), [theme, isHome])
+  // 后台预提取当前播放封面主色，确保点击弹出播放详情页时首帧零卡顿
+  useEffect(() => {
+    if (musicInfo.pic) {
+      preloadBackdropPalette(musicInfo.pic, theme['c-primary'])
+    }
+  }, [musicInfo.pic, theme])
 
-  // console.log('render pb')
+  const handleOpenPlayer = useCallback(() => {
+    if (!musicInfo.id) return
+    navigations.pushPlayDetailScreen(commonState.componentIds.home!)
+  }, [musicInfo.id])
 
-  return autoHidePlayBar && keyboardShown ? null : playerComponent
+  const handleLongPress = useCallback(() => {
+    if (!isHome) return
+    const listId = playerState.playMusicInfo.listId
+    if (!listId || listId === LIST_IDS.DOWNLOAD) return
+    global.app_event.jumpListPosition()
+  }, [isHome])
+
+  if (autoHidePlayBar && keyboardShown) return null
+
+  return (
+    <SpringPressable
+      accessibilityRole="button"
+      scaleTo={0.98}
+      activeOpacity={0.95}
+      onPress={handleOpenPlayer}
+      onLongPress={handleLongPress}
+    >
+      <GlassSurface variant="dock" borderRadius={999} blurRadius={24} liveBlur style={styles.capsule}>
+        <Pic />
+        <View style={styles.center}>
+          <PlayInfo isHome={isHome} />
+          <Title />
+        </View>
+        <View style={styles.controls}>
+          <ControlBtn />
+        </View>
+      </GlassSurface>
+    </SpringPressable>
+  )
 })
 
-
-const styles = createStyle({
-  container: {
-    width: '100%',
-    // height: 100,
-    // paddingTop: progressContentPadding,
-    // marginTop: -progressContentPadding,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-    // borderTopWidth: BorderWidths.normal2,
-    paddingVertical: 5,
-    paddingLeft: 5,
-    // backgroundColor: AppColors.primary,
-    // backgroundColor: 'red',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+const styles = StyleSheet.create({
+  capsule: {
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    elevation: 10,
+    paddingLeft: 9,
+    paddingRight: 8,
+    paddingVertical: 6,
+    gap: 10,
   },
-  left: {
-    // borderRadius: 3,
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  center: {
-    flexDirection: 'column',
-    flexGrow: 1,
-    flexShrink: 1,
-    paddingLeft: 5,
-    height: '100%',
-    // justifyContent: 'space-evenly',
-    // height: 48,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-  },
-  right: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 0,
-    flexShrink: 0,
-    paddingLeft: 5,
-    paddingRight: 5,
-  },
-  // row: {
-  //   flexDirection: 'row',
-  //   flexGrow: 0,
-  //   flexShrink: 0,
-  // },
+  center: { flex: 1, justifyContent: 'center', gap: 1 },
+  controls: { flexDirection: 'row', alignItems: 'center' },
 })

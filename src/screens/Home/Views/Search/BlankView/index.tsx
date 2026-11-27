@@ -1,4 +1,5 @@
 import Text from '@/components/common/Text'
+import { Icon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
@@ -57,7 +58,10 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => 
           )
         : (
             <View style={styles.welcome}>
-              <Text size={22} color={theme['c-font-label']}>{t('search__welcome')}</Text>
+              <View style={[styles.badge, { backgroundColor: theme['c-primary-alpha-900'] }]}>
+                <Icon name="search-2" rawSize={28} color={theme['c-primary-dark-100']} />
+              </View>
+              <Text size={14} color={theme['c-650']} style={styles.hint}>{t('search__welcome')}</Text>
             </View>
           )
       : null
@@ -68,8 +72,7 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => 
 
 const styles = createStyle({
   content: {
-    // paddingTop: 15,
-    paddingBottom: 15,
+    paddingBottom: 160,
     paddingLeft: 15,
     paddingRight: 15,
   },
@@ -77,5 +80,15 @@ const styles = createStyle({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 24,
+    gap: 12,
   },
+  badge: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+  },
+  hint: { textAlign: 'center' },
 })

@@ -1,7 +1,8 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { View, ScrollView } from 'react-native'
 import Dialog, { type DialogType } from './Dialog'
-import Button from './Button'
+import { GlassSurface } from './GlassSurface'
+import { SpringPressable } from './Motion'
 import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang/index'
 import { useTheme } from '@/store/theme/hook'
@@ -9,45 +10,42 @@ import Text from './Text'
 
 const styles = createStyle({
   main: {
-    // flexGrow: 0,
     flexShrink: 1,
-    marginTop: 15,
-    marginLeft: 5,
-    marginRight: 5,
-    marginBottom: 25,
+    marginTop: 14,
+    marginLeft: 6,
+    marginRight: 6,
+    marginBottom: 18,
   },
   content: {
     flexGrow: 0,
-    paddingLeft: 10,
-    paddingRight: 10,
+    paddingLeft: 12,
+    paddingRight: 12,
   },
   btns: {
     flexDirection: 'row',
     justifyContent: 'center',
-    paddingBottom: 15,
-    // paddingRight: 15,
-  },
-  btnsDirection: {
-    paddingLeft: 15,
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    gap: 10,
   },
   btnsReversedDirection: {
-    paddingLeft: 15,
     flexDirection: 'row-reverse',
   },
-  btn: {
+  btnWrap: {
     flex: 1,
-    paddingTop: 9,
-    paddingBottom: 9,
-    paddingLeft: 10,
-    paddingRight: 10,
+  },
+  btn: {
+    minHeight: 42,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     alignItems: 'center',
-    borderRadius: 4,
+    justifyContent: 'center',
   },
-  btnDirection: {
-    marginRight: 15,
+  btnText: {
+    fontWeight: '600',
   },
-  btnReversedDirection: {
-    marginLeft: 15,
+  confirmText: {
+    fontWeight: '700',
   },
 })
 
@@ -104,21 +102,55 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
     dialogRef.current?.setVisible(false)
   }
 
+  const confirmTextColor = theme.isDark ? theme['c-000'] : '#FFFFFF'
+
   return (
     <Dialog onHide={onHide} keyHide={keyHide} bgHide={bgHide} closeBtn={closeBtn} title={title} ref={dialogRef}>
       <View style={styles.main}>
         <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-          {children ?? <Text>{text}</Text>}
+          {children ?? <Text size={14.5}>{text}</Text>}
         </ScrollView>
       </View>
-      <View style={{ ...styles.btns, ...(reverseBtn ? styles.btnsReversedDirection : styles.btnsDirection) }}>
-        <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
-          <Text color={theme['c-button-font']}>{cancelText || t('cancel')}</Text>
-        </Button>
+      <View style={[styles.btns, reverseBtn && styles.btnsReversedDirection]}>
+        <View style={styles.btnWrap}>
+          <SpringPressable scaleTo={0.95} onPress={handleCancel}>
+            <GlassSurface
+              variant="pill"
+              borderRadius={14}
+              liveBlur={false}
+              glowColor={theme['c-primary']}
+              glowIntensity={0.38}
+              style={styles.btn}
+            >
+              <Text size={14} style={styles.btnText} color={theme['c-primary-dark-100']}>{cancelText || t('cancel')}</Text>
+            </GlassSurface>
+          </SpringPressable>
+        </View>
         {showConfirm
-          ? <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={onConfirm} disabled={disabledConfirm}>
-              <Text color={theme['c-button-font']}>{confirmText || t('confirm')}</Text>
-            </Button>
+          ? (
+              <View style={styles.btnWrap}>
+                <SpringPressable
+                  scaleTo={0.95}
+                  disabled={disabledConfirm}
+                  style={{ opacity: disabledConfirm ? 0.45 : 1 }}
+                  onPress={onConfirm}
+                >
+                  <GlassSurface
+                    variant="pill"
+                    borderRadius={14}
+                    liveBlur={false}
+                    tintColor={theme['c-primary']}
+                    borderColor="rgba(255, 255, 255, 0.24)"
+                    highlightColor="rgba(255, 255, 255, 0.62)"
+                    glowColor={theme['c-primary']}
+                    glowIntensity={0.78}
+                    style={styles.btn}
+                  >
+                    <Text size={14} style={styles.confirmText} color={confirmTextColor}>{confirmText || t('confirm')}</Text>
+                  </GlassSurface>
+                </SpringPressable>
+              </View>
+            )
           : null}
       </View>
     </Dialog>

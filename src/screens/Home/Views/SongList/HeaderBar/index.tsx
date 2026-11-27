@@ -58,10 +58,11 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
 const styles = createStyle({
   searchBar: {
     flexDirection: 'row',
-    height: 38,
+    alignItems: 'center',
+    height: 46,
+    paddingRight: 14,
+    gap: 6,
     zIndex: 2,
-    // paddingRight: 10,
-    // borderBottomWidth: BorderWidths.normal,
   },
   selector: {
     width: 86,

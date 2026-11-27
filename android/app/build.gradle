@@ -110,7 +110,8 @@ android {
 
     namespace "cn.toside.music.mobile"
     defaultConfig {
-        applicationId "cn.toside.music.mobile"
+        // 改包名以便与原版共存，互不覆盖
+        applicationId "cn.toside.music.mobile.lxui"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode verCode

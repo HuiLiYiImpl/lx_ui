@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { TouchableOpacity, View } from 'react-native'
+import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import { type InitState } from '@/store/hotSearch/state'
-import Button from '@/components/common/Button'
+import { SpringPressable } from '@/components/common/Motion'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
@@ -19,13 +19,14 @@ const ListItem = ({ keyword, onSearch, onRemove }: {
 }) => {
   const theme = useTheme()
   return (
-    <Button
-      style={{ ...styles.button, backgroundColor: theme['c-button-background'] }}
+    <SpringPressable
+      scaleTo={0.94}
+      style={[styles.button, { backgroundColor: theme['c-primary-alpha-900'], borderColor: theme['c-primary-alpha-800'] }]}
       onPress={() => { onSearch(keyword) }}
       onLongPress={() => { onRemove(keyword) }}
     >
-      <Text color={theme['c-button-font']} size={13}>{keyword}</Text>
-    </Button>
+      <Text style={styles.buttonText} color={theme['c-primary-dark-100']} size={13}>{keyword}</Text>
+    </SpringPressable>
   )
 }
 
@@ -79,9 +80,9 @@ export default forwardRef<HistorySearchType, HistorySearchProps>((props, ref) =>
       ? (
           <View>
             <View style={styles.titleContent}>
-              <Text size={16}>{t('search_history_search')}</Text>
-              <TouchableOpacity onPress={handleClear} style={styles.titleBtn}>
-                <Icon name="eraser" color={theme['c-300']} size={14} />
+              <Text size={16} style={styles.title}>{t('search_history_search')}</Text>
+              <TouchableOpacity activeOpacity={0.65} onPress={handleClear} style={styles.titleBtn}>
+                <Icon name="eraser" color={theme['c-450']} size={15} />
               </TouchableOpacity>
             </View>
             <View style={styles.list}>
@@ -98,33 +99,31 @@ export default forwardRef<HistorySearchType, HistorySearchProps>((props, ref) =>
 
 const styles = createStyle({
   titleContent: {
-    paddingTop: 15,
+    paddingTop: 18,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   title: {
-    // paddingLeft: 15,
-    // paddingBottom: 5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   titleBtn: {
-    marginLeft: 10,
-    padding: 5,
+    padding: 6,
   },
   list: {
-    // paddingLeft: 15,
-    // paddingRight: 15,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    // paddingBottom: 15,
+    gap: 8,
   },
   button: {
-    textAlign: 'center',
-    paddingLeft: 10,
-    paddingRight: 10,
-    paddingTop: 5,
-    paddingBottom: 5,
-    borderRadius: 4,
-    marginRight: 10,
-    marginTop: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  buttonText: {
+    fontWeight: '500',
   },
 })

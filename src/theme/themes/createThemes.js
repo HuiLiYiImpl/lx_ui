@@ -6,6 +6,24 @@ const { createThemeColors } = require('./utils')
 
 const defaultThemes = [
   {
+    id: 'indigo',
+    name: '靛紫',
+    isDark: false,
+    config: {
+      primary: 'rgb(91, 90, 247)',
+      font: 'rgb(29, 29, 34)',
+      'c-app-background': 'rgba(255, 255, 255, 1)',
+      'c-main-background': 'rgba(255, 255, 255, 1)',
+      'bg-image': '',
+      'bg-image-position': 'center',
+      'bg-image-size': 'cover',
+
+      'c-badge-primary': 'var(c-primary)',
+      'c-badge-secondary': '#367f9c',
+      'c-badge-tertiary': '#a76620',
+    },
+  },
+  {
     id: 'green',
     name: '绿意盎然',
     isDark: false,

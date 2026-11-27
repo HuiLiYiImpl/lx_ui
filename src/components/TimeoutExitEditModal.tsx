@@ -1,7 +1,7 @@
 import { useRef, useImperativeHandle, forwardRef, useState, useEffect } from 'react'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 import Text from '@/components/common/Text'
-import { View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import Input, { type InputType } from '@/components/common/Input'
 import { createStyle, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
@@ -75,7 +75,11 @@ const TimeInput = forwardRef<TimeInputType, {}>((props, ref) => {
       placeholder={t('timeout_exit_input_tip')}
       value={text}
       onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      style={{
+        ...styles.input,
+        backgroundColor: theme['c-primary-input-background'],
+        borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(60, 60, 67, 0.16)',
+      }}
     />
   )
 })
@@ -246,9 +250,10 @@ const styles = createStyle({
   input: {
     flexGrow: 1,
     flexShrink: 1,
-    // borderRadius: 4,
-    // paddingTop: 2,
-    // paddingBottom: 2,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
+    minHeight: 40,
   },
   inputLabel: {
     marginLeft: 8,

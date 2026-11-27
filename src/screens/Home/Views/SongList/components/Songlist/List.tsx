@@ -153,6 +153,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
                 key={String(rowInfo.num)}
                 ref={flatListRef}
                 style={styles.list}
+                contentContainerStyle={styles.listContent}
                 columnWrapperStyle={{ justifyContent: 'space-evenly' }}
                 numColumns={rowInfo.num}
                 data={list}
@@ -209,6 +210,9 @@ const styles = createStyle({
     flex: 1,
     paddingLeft: 10,
     paddingRight: 10,
+  },
+  listContent: {
+    paddingBottom: 156,
   },
   footer: {
     textAlign: 'center',

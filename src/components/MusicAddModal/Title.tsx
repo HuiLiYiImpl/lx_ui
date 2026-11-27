@@ -19,7 +19,9 @@ export default ({ musicInfo, isMove }: {
 const styles = createStyle({
   title: {
     textAlign: 'center',
-    paddingTop: 15,
-    paddingBottom: 15,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    fontWeight: '600',
   },
 })

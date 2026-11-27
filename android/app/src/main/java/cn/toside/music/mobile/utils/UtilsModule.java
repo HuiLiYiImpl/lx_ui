@@ -6,12 +6,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.util.Log;
+import android.util.LruCache;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -29,11 +33,18 @@ import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeArray;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
 public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
+  private final LruCache<String, String[]> colorCache = new LruCache<>(64);
 
   private int listenerCount = 0;
 
@@ -380,6 +391,180 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         promise.reject("ERROR", e);
       }
     }).start();
+  }
+
+  @ReactMethod
+  public void extractImageColors(final String imageUrl, final Promise promise) {
+    if (imageUrl == null || imageUrl.trim().isEmpty()) {
+      promise.resolve(Arguments.createArray());
+      return;
+    }
+    String[] cached = colorCache.get(imageUrl);
+    if (cached != null) {
+      WritableArray arr = Arguments.createArray();
+      for (String hex : cached) arr.pushString(hex);
+      promise.resolve(arr);
+      return;
+    }
+    new Thread(() -> {
+      Bitmap raw = null;
+      Bitmap scaled = null;
+      HttpURLConnection conn = null;
+      InputStream input = null;
+      try {
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = 4;
+        opts.inPreferredConfig = Bitmap.Config.RGB_565;
+
+        if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+          URL url = new URL(imageUrl);
+          conn = (HttpURLConnection) url.openConnection();
+          conn.setConnectTimeout(4500);
+          conn.setReadTimeout(4500);
+          conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+          conn.setInstanceFollowRedirects(true);
+          conn.connect();
+          if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+            input = conn.getInputStream();
+            raw = BitmapFactory.decodeStream(input, null, opts);
+          }
+        } else if (imageUrl.startsWith("content://")) {
+          input = reactContext.getContentResolver().openInputStream(Uri.parse(imageUrl));
+          if (input != null) raw = BitmapFactory.decodeStream(input, null, opts);
+        } else {
+          String path = imageUrl.startsWith("file://") ? imageUrl.substring(7) : imageUrl;
+          raw = BitmapFactory.decodeFile(path, opts);
+        }
+
+        if (raw == null) {
+          promise.resolve(Arguments.createArray());
+          return;
+        }
+
+        scaled = Bitmap.createScaledBitmap(raw, 32, 32, true);
+        String[] palette = computeDominantPalette(scaled);
+        colorCache.put(imageUrl, palette);
+        WritableArray arr = Arguments.createArray();
+        for (String hex : palette) arr.pushString(hex);
+        promise.resolve(arr);
+      } catch (Exception e) {
+        promise.resolve(Arguments.createArray());
+      } finally {
+        if (input != null) {
+          try { input.close(); } catch (Exception ignored) {}
+        }
+        if (conn != null) conn.disconnect();
+        if (scaled != null && scaled != raw) scaled.recycle();
+        if (raw != null) raw.recycle();
+      }
+    }).start();
+  }
+
+  private String[] computeDominantPalette(Bitmap bitmap) {
+    final int BINS = 12;
+    double[] binWeight = new double[BINS];
+    double[] binR = new double[BINS];
+    double[] binG = new double[BINS];
+    double[] binB = new double[BINS];
+
+    double allWeight = 0;
+    double allR = 0, allG = 0, allB = 0;
+    float[] hsv = new float[3];
+
+    int w = bitmap.getWidth();
+    int h = bitmap.getHeight();
+    int[] pixels = new int[w * h];
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+
+    for (int pixel : pixels) {
+      int r = Color.red(pixel);
+      int g = Color.green(pixel);
+      int b = Color.blue(pixel);
+      Color.RGBToHSV(r, g, b, hsv);
+      float hue = hsv[0];
+      float sat = hsv[1];
+      float val = hsv[2];
+
+      allWeight += 1.0;
+      allR += r;
+      allG += g;
+      allB += b;
+
+      if (val < 0.14f || (sat < 0.10f && val > 0.90f)) continue;
+      int bin = ((int) (hue / 30f)) % BINS;
+      double weight = (0.3 + sat * 1.6) * (0.4 + Math.min(val, 0.9f) * 0.7);
+      binWeight[bin] += weight;
+      binR[bin] += r * weight;
+      binG[bin] += g * weight;
+      binB[bin] += b * weight;
+    }
+
+    List<Integer> order = new ArrayList<>();
+    for (int i = 0; i < BINS; i++) {
+      if (binWeight[i] > 0.5) order.add(i);
+    }
+    Collections.sort(order, (a, b) -> Double.compare(binWeight[b], binWeight[a]));
+
+    List<Integer> picked = new ArrayList<>();
+    for (int bin : order) {
+      boolean far = true;
+      for (int p : picked) {
+        int dist = Math.min(Math.abs(bin - p), BINS - Math.abs(bin - p));
+        if (dist < 2) {
+          far = false;
+          break;
+        }
+      }
+      if (far) picked.add(bin);
+      if (picked.size() >= 3) break;
+    }
+    for (int bin : order) {
+      if (picked.size() >= 3) break;
+      if (!picked.contains(bin)) picked.add(bin);
+    }
+
+    List<String> result = new ArrayList<>();
+    for (int bin : picked) {
+      int r = (int) Math.round(binR[bin] / binWeight[bin]);
+      int g = (int) Math.round(binG[bin] / binWeight[bin]);
+      int b = (int) Math.round(binB[bin] / binWeight[bin]);
+      result.add(normalizeAccentHex(r, g, b));
+    }
+
+    if (result.isEmpty() && allWeight > 0) {
+      int r = (int) Math.round(allR / allWeight);
+      int g = (int) Math.round(allG / allWeight);
+      int b = (int) Math.round(allB / allWeight);
+      result.add(normalizeAccentHex(r, g, b));
+    }
+
+    // Ensure at least 3 harmonious colors for rich multi-orb fluid gradient
+    if (!result.isEmpty()) {
+      int base = Color.parseColor(result.get(0));
+      float[] baseHsv = new float[3];
+      Color.colorToHSV(base, baseHsv);
+      if (result.size() < 2) {
+        float[] c2 = new float[]{(baseHsv[0] + 32f) % 360f, Math.max(baseHsv[1], 0.38f), Math.min(Math.max(baseHsv[2], 0.55f), 0.85f)};
+        result.add(String.format(Locale.US, "#%06X", (0xFFFFFF & Color.HSVToColor(c2))));
+      }
+      if (result.size() < 3) {
+        float[] c3 = new float[]{(baseHsv[0] + 325f) % 360f, Math.max(baseHsv[1] * 0.85f, 0.30f), Math.min(Math.max(baseHsv[2] * 0.92f, 0.48f), 0.82f)};
+        result.add(String.format(Locale.US, "#%06X", (0xFFFFFF & Color.HSVToColor(c3))));
+      }
+    }
+
+    return result.toArray(new String[0]);
+  }
+
+  private String normalizeAccentHex(int r, int g, int b) {
+    float[] hsv = new float[3];
+    Color.RGBToHSV(r, g, b, hsv);
+    if (hsv[1] > 0.08f) {
+      hsv[1] = Math.min(Math.max(hsv[1] * 1.12f, 0.34f), 0.86f);
+    }
+    hsv[2] = Math.min(Math.max(hsv[2], 0.42f), 0.86f);
+    int rgb = Color.HSVToColor(hsv);
+    return String.format(Locale.US, "#%06X", (0xFFFFFF & rgb));
   }
 }
 

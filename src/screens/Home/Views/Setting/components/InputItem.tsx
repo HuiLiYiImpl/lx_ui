@@ -61,14 +61,20 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
     setText(text)
     textRef.current = text
   }
+  const borderColor = theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(60, 60, 67, 0.16)'
+
   return (
     <View style={styles.container}>
-      <Text style={styles.label} size={14}>{label}</Text>
+      <Text style={styles.label} size={13} color={theme['c-550']}>{label}</Text>
       <Input
         value={text}
         ref={inputRef}
         onChangeText={handleSetSelectMode}
-        style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+        style={{
+          ...styles.input,
+          backgroundColor: theme['c-primary-input-background'],
+          borderColor,
+        }}
         {...props}
         onBlur={saveValue}
        />
@@ -78,19 +84,20 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
 
 const styles = StyleSheet.create({
   container: {
-    paddingLeft: 25,
-    marginBottom: 15,
+    paddingHorizontal: 2,
+    marginBottom: 14,
   },
   label: {
-    marginBottom: 2,
+    marginBottom: 6,
+    fontWeight: '600',
   },
   input: {
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: 'rgba(0,0,0,0.06)',
     flexGrow: 1,
     flexShrink: 1,
-    borderRadius: 4,
-    // paddingTop: 3,
-    // paddingBottom: 3,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
     maxWidth: 300,
   },
 })

@@ -1,9 +1,10 @@
-import Button from '@/components/common/Button'
+import { forwardRef, useImperativeHandle, useState } from 'react'
+import { GlassSurface } from '@/components/common/GlassSurface'
+import { SpringPressable } from '@/components/common/Motion'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { forwardRef, useImperativeHandle, useState } from 'react'
-
 
 export interface CurrentTagBtnProps {
   onShowList: () => void
@@ -15,6 +16,7 @@ export interface CurrentTagBtnType {
 
 export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }, ref) => {
   const t = useI18n()
+  const theme = useTheme()
   const [name, setName] = useState('')
 
   useImperativeHandle(ref, () => ({
@@ -25,25 +27,26 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
   }))
 
   return (
-    <Button style={styles.btn} onPress={onShowList}>
-      <Text style={styles.sourceMenu}>{name}</Text>
-    </Button>
+    <SpringPressable scaleTo={0.94} style={styles.wrap} onPress={onShowList}>
+      <GlassSurface variant="pill" borderRadius={17} liveBlur={false} style={styles.btn}>
+        <Text size={12.5} color={theme.isDark ? '#F5F5F7' : '#111218'} style={styles.sourceMenu} numberOfLines={1}>{name}</Text>
+      </GlassSurface>
+    </SpringPressable>
   )
 })
 
-
 const styles = createStyle({
-  btn: {
-    paddingLeft: 15,
-    paddingRight: 15,
+  wrap: {
     justifyContent: 'center',
   },
+  btn: {
+    height: 34,
+    paddingHorizontal: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   sourceMenu: {
-    // height: 38,
-    // lineHeight: 38,
     textAlign: 'center',
-    // minWidth: 70,
-    // paddingTop: 10,
-    // paddingBottom: 10,
+    fontWeight: '600',
   },
 })

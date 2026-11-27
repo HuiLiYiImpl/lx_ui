@@ -1,38 +1,30 @@
-import { View } from 'react-native'
-
-import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { StyleSheet, View } from 'react-native'
 import Text from '@/components/common/Text'
+import { useTheme } from '@/store/theme/hook'
 
-
-interface Props {
-  title: string
-  children: React.ReactNode | React.ReactNode[]
-}
-
-export default ({ title, children }: Props) => {
+export default function Section({ title, children }: { title: string, children: React.ReactNode }) {
   const theme = useTheme()
+  const titleColor = theme.isDark ? '#F5F5F7' : '#111218'
 
   return (
-    <View style={styles.container}>
-      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'] }} size={16} >{title}</Text>
-      <View>
-        {children}
-      </View>
+    <View style={styles.section}>
+      <Text accessibilityRole="header" size={18} color={titleColor} style={styles.title}>{title}</Text>
+      <View style={styles.body}>{children}</View>
     </View>
   )
 }
 
-
-const styles = createStyle({
-  container: {
-    // paddingLeft: 10,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
+const styles = StyleSheet.create({
+  section: {
+    marginBottom: 18,
   },
   title: {
-    borderLeftWidth: 5,
-    paddingLeft: 12,
-    marginBottom: 10,
-    // lineHeight: 16,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    paddingHorizontal: 2,
+    paddingBottom: 10,
+  },
+  body: {
+    paddingHorizontal: 2,
   },
 })

@@ -1,7 +1,6 @@
-import { View } from 'react-native'
-import Button from '@/components/common/Button'
+import { StyleSheet, View } from 'react-native'
+import { SpringPressable } from '@/components/common/Motion'
 import Text from '@/components/common/Text'
-import { BorderWidths } from '@/theme'
 import { createStyle, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useMusicExistsList } from '@/store/list/hook'
@@ -25,32 +24,40 @@ export default ({ listInfo, onPress, musicInfo, width }: {
 
   return (
     <View style={{ ...styles.listItem, width }}>
-      <Button
-        style={{ ...styles.button, backgroundColor: theme['c-button-background'], borderColor: theme['c-primary-light-400-alpha-300'], opacity: isExists ? 0.4 : 1 }}
+      <SpringPressable
+        scaleTo={0.95}
+        style={[
+          styles.button,
+          {
+            backgroundColor: theme['c-primary-alpha-900'],
+            borderColor: theme['c-primary-alpha-800'],
+            opacity: isExists ? 0.42 : 1,
+          },
+        ]}
         onPress={handlePress}
       >
-        <Text numberOfLines={1} size={14} color={theme['c-button-font']}>{listInfo.name}</Text>
-      </Button>
+        <Text numberOfLines={1} size={13.5} style={styles.text} color={theme['c-primary-dark-100']}>{listInfo.name}</Text>
+      </SpringPressable>
     </View>
   )
 }
 
 export const styles = createStyle({
   listItem: {
-    // width: '50%',
-    paddingRight: 13,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingRight: 10,
   },
   button: {
-    height: 36,
-    paddingLeft: 10,
-    paddingRight: 10,
-    marginRight: 10,
+    height: 44,
+    paddingLeft: 12,
+    paddingRight: 12,
     marginBottom: 10,
-    borderRadius: 4,
+    borderRadius: 12,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: BorderWidths.normal1,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  text: {
+    fontWeight: '600',
   },
 })

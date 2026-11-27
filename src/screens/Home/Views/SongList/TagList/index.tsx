@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { type Source } from '@/store/songlist/state'
 import List, { type ListProps, type ListType } from './List'
-
 
 export default () => {
   const [visible, setVisible] = useState(false)
   const listRef = useRef<ListType>(null)
-  // const [info, setInfo] = useState({ souce: 'kw', activeId: '' })
-
 
   useEffect(() => {
     let isInited = false
@@ -41,7 +40,26 @@ export default () => {
 
   return (
     visible
-      ? <List ref={listRef} onTagChange={handleTagChange} />
+      ? (
+          <View style={styles.outer}>
+            <GlassSurface variant="drawer" borderRadius={24} blurRadius={26} liveBlur style={styles.glass}>
+              <List ref={listRef} onTagChange={handleTagChange} />
+            </GlassSurface>
+          </View>
+        )
       : null
   )
 }
+
+const styles = StyleSheet.create({
+  outer: {
+    flex: 1,
+    paddingHorizontal: 8,
+    paddingTop: 4,
+    paddingBottom: 148,
+  },
+  glass: {
+    flex: 1,
+    paddingVertical: 6,
+  },
+})

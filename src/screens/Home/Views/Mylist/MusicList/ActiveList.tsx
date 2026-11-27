@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 import { TouchableOpacity } from 'react-native'
 
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { Icon } from '@/components/common/Icon'
-import { BorderWidths } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
 import { useActiveListId, useListFetching } from '@/store/list/hook'
 import listState from '@/store/list/state'
@@ -13,6 +13,7 @@ import Text from '@/components/common/Text'
 import { LIST_IDS } from '@/config/constant'
 import Loading from '@/components/common/Loading'
 import { useSettingValue } from '@/store/setting/hook'
+import { useI18n } from '@/lang'
 
 export interface ActiveListProps {
   onShowSearchBar: () => void
@@ -24,6 +25,7 @@ export interface ActiveListType {
 
 export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, onScrollToTop }, ref) => {
   const theme = useTheme()
+  const t = useI18n()
   const currentListId = useActiveListId()
   const fetching = useListFetching(currentListId)
   const langId = useSettingValue('common.langId')
@@ -59,49 +61,52 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
   }, [])
 
   return (
-    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
-      <Icon style={styles.currentListIcon} color={theme['c-button-font']} name="chevron-right" size={12} />
-      { fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null }
-      <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>{currentListName}</Text>
-      <TouchableOpacity style={styles.currentListBtns} onPress={onShowSearchBar}>
-        <Icon color={theme['c-button-font']} name="search-2" />
+    <GlassSurface
+      variant="pill"
+      borderRadius={18}
+      liveBlur={false}
+      pointerEvents={visibleBar ? 'auto' : 'none'}
+      importantForAccessibility={visibleBar ? 'auto' : 'no-hide-descendants'}
+      style={[styles.currentList, { opacity: visibleBar ? 1 : 0 }]}
+    >
+      <TouchableOpacity accessibilityRole="button" activeOpacity={0.65} onPress={showList} onLongPress={onScrollToTop} style={styles.listButton}>
+        <Icon color={theme['c-primary']} name="album" rawSize={18} />
+        {fetching ? <Loading color={theme['c-primary']} /> : null}
+        <Text size={15} style={styles.currentListText} numberOfLines={1}>{currentListName}</Text>
+        <Icon color={theme['c-400']} name="chevron-right" rawSize={12} />
       </TouchableOpacity>
-    </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" activeOpacity={0.65} accessibilityLabel={t('nav_search')} style={styles.currentListBtns} onPress={onShowSearchBar}>
+        <Icon color={theme['c-primary-dark-100']} name="search-2" rawSize={17} />
+      </TouchableOpacity>
+    </GlassSurface>
   )
 })
-
 
 const styles = createStyle({
   currentList: {
     flexDirection: 'row',
-    paddingRight: 2,
-    height: 36,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    minHeight: 46,
     alignItems: 'center',
-    borderBottomWidth: BorderWidths.normal,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
   },
-  currentListIcon: {
-    paddingLeft: 15,
-    paddingRight: 10,
-    // paddingTop: 10,
-    // paddingBottom: 0,
+  listButton: {
+    flex: 1,
+    flexDirection: 'row',
+    minHeight: 46,
+    alignItems: 'center',
+    paddingLeft: 14,
+    gap: 8,
   },
   currentListText: {
     flex: 1,
-    // minWidth: 70,
-    // paddingLeft: 10,
-    paddingRight: 10,
-    // paddingTop: 10,
-    // paddingBottom: 10,
-  },
-  loading: {
-    marginRight: 5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   currentListBtns: {
     width: 46,
+    minHeight: 46,
     justifyContent: 'center',
     alignItems: 'center',
-    height: '100%',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
   },
 })

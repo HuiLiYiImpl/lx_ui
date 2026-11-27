@@ -10,6 +10,7 @@
 # Add any project specific keep options here:
 
 -keep class com.reactnativenavigation.views.element.animators.** { *; }
+-keep class cn.toside.music.mobile.glass.** { *; }
 # -keepclassmembers class com.reactnativenavigation.views.element.animators.** { *; }
 
 

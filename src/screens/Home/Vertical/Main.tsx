@@ -179,16 +179,16 @@ const SettingPage = () => {
 }
 
 const viewMap = {
-  nav_search: 0,
+  nav_top: 0,
   nav_songlist: 1,
-  nav_top: 2,
+  nav_search: 2,
   nav_love: 3,
   nav_setting: 4,
 }
 const indexMap = [
-  'nav_search',
-  'nav_songlist',
   'nav_top',
+  'nav_songlist',
+  'nav_search',
   'nav_love',
   'nav_setting',
 ] as const
@@ -274,14 +274,14 @@ const Main = () => {
       scrollEnabled={settingState.setting['common.homePageScroll']}
       style={styles.pagerView}
     >
-      <View collapsable={false} key="nav_search" style={styles.pageStyle}>
-        <SearchPage />
+      <View collapsable={false} key="nav_top" style={styles.pageStyle}>
+        <LeaderboardPage />
       </View>
       <View collapsable={false} key="nav_songlist" style={styles.pageStyle}>
         <SongListPage />
       </View>
-      <View collapsable={false} key="nav_top" style={styles.pageStyle}>
-        <LeaderboardPage />
+      <View collapsable={false} key="nav_search" style={styles.pageStyle}>
+        <SearchPage />
       </View>
       <View collapsable={false} key="nav_love" style={styles.pageStyle}>
         <MylistPage />

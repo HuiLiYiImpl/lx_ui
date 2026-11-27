@@ -21,6 +21,7 @@ export default memo(() => {
 
   return (
     <Section title={t('setting_player')}>
+      <PlayHighQuality />
       <IsSavePlayTime />
       <IsAutoCleanPlayedList />
       <IsHandleAudioFocus />
@@ -32,7 +33,6 @@ export default memo(() => {
       <IsShowLyricRoma />
       <IsS2T />
       <MaxCache />
-      <PlayHighQuality />
     </Section>
   )
 })

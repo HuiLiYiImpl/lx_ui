@@ -1,13 +1,12 @@
 import { useCallback } from 'react'
 import Text from '@/components/common/Text'
-import { View, TouchableOpacity, ScrollView } from 'react-native'
+import { StyleSheet, View, TouchableOpacity, ScrollView } from 'react-native'
 import { confirmDialog, createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { useUserApiList, state as userApiState } from '@/store/userApi'
 import { useSettingValue } from '@/store/setting/hook'
 import { removeUserApi, setUserApiAllowShowUpdateAlert } from '@/core/userApi'
-import { BorderRadius } from '@/theme'
 import CheckBox from '@/components/common/CheckBox'
 import { Icon } from '@/components/common/Icon'
 import settingState from '@/store/setting/state'
@@ -32,32 +31,36 @@ const ListItem = ({ item, activeId, onRemove, onChangeAllowShowUpdateAlert }: {
     onRemove(item.id, item.name)
   }
 
+  const borderColor = activeId == item.id
+    ? theme['c-primary']
+    : (theme.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(60, 60, 67, 0.12)')
+
   return (
-    <View style={{ ...styles.listItem, backgroundColor: activeId == item.id ? theme['c-primary-background-active'] : 'transparent' }}>
+    <View style={[styles.listItem, { backgroundColor: activeId == item.id ? theme['c-primary-alpha-900'] : theme['c-content-background'], borderColor }]}>
       <View style={styles.listItemLeft}>
-        <Text size={14}>
+        <Text size={14} style={styles.name}>
           {item.name}
           {
             item.version ? (
-              <Text size={12} color={theme['c-font-label']}>{ '   ' + formatVersionName(item.version) }</Text>
+              <Text size={12} color={theme['c-550']}>{ '   ' + formatVersionName(item.version) }</Text>
             ) : null
           }
           {
             item.author ? (
-              <Text size={12} color={theme['c-font-label']}>{ '   ' + item.author }</Text>
+              <Text size={12} color={theme['c-550']}>{ '   ' + item.author }</Text>
             ) : null
           }
         </Text>
         {
           item.description ? (
-            <Text size={12} color={theme['c-font-label']}>{item.description}</Text>
+            <Text size={12} color={theme['c-550']}>{item.description}</Text>
           ) : null
         }
         <CheckBox check={item.allowShowUpdateAlert} label={t('user_api_allow_show_update_alert')} onChange={changeAllowShowUpdateAlert} size={0.86} />
       </View>
       <View style={styles.listItemRight}>
-        <TouchableOpacity style={styles.btn} onPress={handleRemove}>
-          <Icon name="close" color={theme['c-button-font']} />
+        <TouchableOpacity activeOpacity={0.65} style={[styles.btn, { backgroundColor: theme['c-primary-alpha-900'] }]} onPress={handleRemove}>
+          <Icon name="close" size={12} color={theme['c-550']} />
         </TouchableOpacity>
       </View>
     </View>
@@ -133,27 +136,31 @@ const styles = createStyle({
     flexDirection: 'column',
   },
   listItem: {
-    padding: 10,
-    borderRadius: BorderRadius.normal,
+    padding: 12,
+    marginBottom: 8,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  name: {
+    fontWeight: '600',
+  },
   listItemLeft: {
     paddingRight: 10,
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   listItemRight: {
     flex: 0,
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
   },
-  // btns: {
-  //   padding: 5,
-  // },
   btn: {
-    padding: 10,
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tipText: {
     textAlign: 'center',

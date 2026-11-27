@@ -16,7 +16,7 @@ import Loading from '@/components/common/Loading'
 
 type FlatListType = FlatListProps<LX.List.MyListInfo>
 
-const ITEM_HEIGHT = scaleSizeH(40)
+const ITEM_HEIGHT = scaleSizeH(44)
 
 const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   onPress: (item: LX.List.MyListInfo) => void
@@ -45,18 +45,18 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   }
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }}>
+    <View style={{ ...styles.listItem, height: ITEM_HEIGHT, backgroundColor: active ? theme['c-primary-alpha-900'] : 'transparent' }}>
       {
         active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
+          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={11} color={theme['c-primary']} />
           : null
       }
-      { fetching ? <Loading color={active ? theme['c-primary-font'] : theme['c-font']} style={styles.loading} /> : null }
-      <TouchableOpacity style={styles.listName} onPress={handlePress}>
-        <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{item.name}</Text>
+      { fetching ? <Loading color={active ? theme['c-primary'] : theme['c-font']} style={styles.loading} /> : null }
+      <TouchableOpacity activeOpacity={0.65} style={styles.listName} onPress={handlePress}>
+        <Text numberOfLines={1} style={active ? styles.listNameTextActive : styles.listNameText} color={active ? theme['c-primary-dark-100'] : theme['c-font']}>{item.name}</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.listMoreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={12} />
+      <TouchableOpacity activeOpacity={0.6} onPress={handleShowMenu} ref={moreButtonRef} style={styles.listMoreBtn}>
+        <Icon name="dots-vertical" color={theme['c-400']} size={12} />
       </TouchableOpacity>
     </View>
   )
@@ -148,14 +148,13 @@ const styles = createStyle({
     height: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 5,
-    paddingLeft: 5,
-    // borderBottomWidth: BorderWidths.normal,
+    marginHorizontal: 8,
+    paddingRight: 4,
+    paddingLeft: 10,
+    borderRadius: 12,
   },
   listActiveIcon: {
-    // width: 18,
-    marginLeft: 3,
-    // paddingRight: 5,
+    marginRight: 4,
     textAlign: 'center',
   },
   loading: {
@@ -163,14 +162,16 @@ const styles = createStyle({
   },
   listName: {
     height: '100%',
-    // height: 46,
-    // paddingTop: 12,
-    // paddingBottom: 12,
     justifyContent: 'center',
     flexGrow: 1,
     flexShrink: 1,
-    paddingLeft: 5,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
+    paddingLeft: 4,
+  },
+  listNameText: {
+    fontWeight: '500',
+  },
+  listNameTextActive: {
+    fontWeight: '700',
   },
   // listNameText: {
   //   // height: 46,

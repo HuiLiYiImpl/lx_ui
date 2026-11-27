@@ -1,6 +1,5 @@
 import { memo, useState, useMemo, useCallback } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { BorderWidths } from '@/theme'
 import { Icon } from '@/components/common/Icon'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
@@ -35,7 +34,7 @@ const CommentFloor = memo(({ comment, isLast }: {
     if (!comment.reply?.length) return null
     const endIndex = comment.reply.length - 1
     return (
-      <View style={{ ...styles.replyFloor, borderTopColor: theme['c-list-header-border-bottom'] }}>
+      <View style={[styles.replyFloor, { backgroundColor: theme['c-primary-alpha-900'] }]}>
         {
           comment.reply.map((c, index) => (
             <CommentFloor comment={c} isLast={index === endIndex} key={`${comment.id}_${c.id}`} />
@@ -58,8 +57,10 @@ const CommentFloor = memo(({ comment, isLast }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(60, 60, 67, 0.1)'
+
   return (
-    <View style={{ ...styles.container, borderBottomColor: theme['c-list-header-border-bottom'], borderBottomWidth: isLast ? 0 : BorderWidths.normal, paddingBottom: isLast ? 0 : GAP }}>
+    <View style={{ ...styles.container, borderBottomColor: separatorColor, borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth, paddingBottom: isLast ? 0 : GAP }}>
       <View style={styles.comment}>
         <View>
           <Image
@@ -70,7 +71,7 @@ const CommentFloor = memo(({ comment, isLast }: {
         <View style={styles.right}>
           <View style={styles.info}>
             <View>
-              <Text selectable numberOfLines={1} size={14}>
+              <Text selectable numberOfLines={1} size={14} style={styles.userName}>
                 {comment.userName}
               </Text>
               <View style={styles.metaInfo}>
@@ -102,25 +103,24 @@ const CommentFloor = memo(({ comment, isLast }: {
 const styles = createStyle({
   container: {
     flex: 1,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
     marginTop: GAP,
     paddingBottom: GAP,
-    borderBottomWidth: BorderWidths.normal,
-    borderStyle: 'dashed',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   comment: {
     flex: 1,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
     flexDirection: 'row',
   },
   right: {
     flex: 1,
     paddingLeft: 10,
   },
+  userName: {
+    fontWeight: '600',
+  },
   info: {
     flex: 1,
     flexDirection: 'row',
-    // backgroundColor: 'rgba(0,0,0,0.1)',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
@@ -134,9 +134,11 @@ const styles = createStyle({
   like: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 2,
   },
   likedCount: {
     marginLeft: 2,
+    fontVariant: ['tabular-nums'],
   },
   images: {
     paddingTop: 5,
@@ -145,10 +147,10 @@ const styles = createStyle({
   },
   replyFloor: {
     marginTop: GAP,
-    marginLeft: 20,
-    borderTopWidth: BorderWidths.normal,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-    borderStyle: 'dashed',
+    marginLeft: 16,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingBottom: 10,
   },
 })
 
@@ -156,7 +158,7 @@ const stylesRaw = StyleSheet.create({
   avatar: {
     height: avatarWidth,
     width: avatarWidth,
-    borderRadius: 4,
+    borderRadius: avatarWidth / 2,
   },
 })
 

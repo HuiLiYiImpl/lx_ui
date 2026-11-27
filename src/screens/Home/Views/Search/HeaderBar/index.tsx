@@ -1,9 +1,8 @@
 import { useRef, forwardRef, useImperativeHandle } from 'react'
 import { View } from 'react-native'
 
-// import music from '@/utils/musicSdk'
-import { BorderWidths } from '@/theme'
-// import InsetShadow from 'react-native-inset-shadow'
+import { GlassSurface } from '@/components/common/GlassSurface'
+import { Icon } from '@/components/common/Icon'
 import SourceSelector, {
   type SourceSelectorType as _SourceSelectorType,
   type SourceSelectorProps as _SourceSelectorProps,
@@ -32,7 +31,6 @@ export interface HeaderBarType {
   blur: SearchInputType['blur']
 }
 
-
 export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTipSearch, onSearch, onHideTipList, onShowTipList }, ref) => {
   const sourceSelectorRef = useRef<SourceSelectorType>(null)
   const searchInputRef = useRef<SearchInputType>(null)
@@ -50,19 +48,21 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
     },
   }), [])
 
-
   return (
-    <View style={{ ...styles.searchBar, borderBottomColor: theme['c-border-background'] }}>
-      <View style={styles.selector}>
-        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />
-      </View>
-      <SearchInput
-        ref={searchInputRef}
-        onChangeText={onTipSearch}
-        onSubmit={onSearch}
-        onBlur={onHideTipList}
-        onTouchStart={onShowTipList}
-      />
+    <View style={styles.searchBar}>
+      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} style={styles.selector}>
+        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center fontSize={13} />
+      </GlassSurface>
+      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} style={styles.input}>
+        <Icon name="search-2" rawSize={15} color={theme['c-500']} />
+        <SearchInput
+          ref={searchInputRef}
+          onChangeText={onTipSearch}
+          onSubmit={onSearch}
+          onBlur={onHideTipList}
+          onTouchStart={onShowTipList}
+        />
+      </GlassSurface>
     </View>
   )
 })
@@ -70,12 +70,21 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
 const styles = createStyle({
   searchBar: {
     flexDirection: 'row',
-    height: 38,
+    height: 44,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    gap: 8,
     zIndex: 2,
-    paddingRight: 10,
-    borderBottomWidth: BorderWidths.normal,
   },
   selector: {
-    // width: 86,
+    height: 44,
+  },
+  input: {
+    flex: 1,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    gap: 4,
   },
 })

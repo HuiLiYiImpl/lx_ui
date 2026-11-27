@@ -25,6 +25,7 @@ export default memo(() => {
 
   return (
     <Section title={t('setting_basic')}>
+      <Source />
       <IsStartupAutoPlay />
       <IsStartupPushPlayDetailScreen />
       <IsShowBackBtn />
@@ -39,7 +40,6 @@ export default memo(() => {
       <Language />
       <FontSize />
       <ShareType />
-      <Source />
       <SourceName />
     </Section>
   )

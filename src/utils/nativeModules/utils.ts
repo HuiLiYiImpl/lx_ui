@@ -99,3 +99,13 @@ export const requestIgnoreBatteryOptimization = async() => new Promise<boolean>(
     resolve(false)
   })
 })
+
+export const extractImageColors = async(imageUrl: string): Promise<string[]> => {
+  if (!imageUrl || typeof UtilsModule?.extractImageColors !== 'function') return []
+  try {
+    const colors = await UtilsModule.extractImageColors(imageUrl) as string[]
+    return Array.isArray(colors) ? colors : []
+  } catch {
+    return []
+  }
+}

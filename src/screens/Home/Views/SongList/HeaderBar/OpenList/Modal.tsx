@@ -1,7 +1,7 @@
 import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 import Text from '@/components/common/Text'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Input, { type InputType } from '@/components/common/Input'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
@@ -38,7 +38,11 @@ const IdInput = forwardRef<IdInputType, {}>((props, ref) => {
       placeholder={t('songlist_open_input_placeholder')}
       value={text}
       onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+      style={{
+        ...styles.input,
+        backgroundColor: theme['c-primary-input-background'],
+        borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(60, 60, 67, 0.16)',
+      }}
     />
   )
 })
@@ -117,26 +121,19 @@ const styles = createStyle({
   },
   col: {
     flexDirection: 'row',
-    height: 38,
+    height: 42,
   },
-  // selector: {
-  //   borderTopLeftRadius: 4,
-  //   borderBottomLeftRadius: 4,
-  // },
   input: {
     flexGrow: 1,
     flexShrink: 1,
-    minWidth: 290,
-    // borderRadius: 4,
-    // borderTopRightRadius: 4,
-    // borderBottomRightRadius: 4,
-    // paddingTop: 2,
-    // paddingBottom: 2,
+    minWidth: 260,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
     height: '100%',
   },
   inputTipText: {
-    marginTop: 15,
-    // lineHeight: 18,
+    marginTop: 12,
   },
 })
 

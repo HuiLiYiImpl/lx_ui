@@ -1,121 +1,153 @@
-import { memo, useState, useRef, useMemo, useEffect } from 'react'
-import { View, AppState } from 'react-native'
+import { memo, useEffect, useMemo, useRef } from 'react'
+import { Animated, PanResponder, View } from 'react-native'
+import { Navigation } from 'react-native-navigation'
 
 import Header from './components/Header'
-// import Aside from './components/Aside'
-// import Main from './components/Main'
-import Player from './Player'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
-import Pic from './Pic'
-import Lyric from './Lyric'
-import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
-import commonState, { type InitState as CommonState } from '@/store/common/state'
+import Backdrop from './components/Backdrop'
+import ArcCover from './components/ArcCover'
+import LyricPreview from './components/LyricPreview'
+import ControlBar from './components/ControlBar'
+import MoreBtn from './Player/components/MoreBtn'
+import Text from '@/components/common/Text'
+import { MOTION_DUR, MOTION_EASE } from '@/components/common/Motion'
+import commonState from '@/store/common/state'
+import { usePlayerMusicInfo, useProgress } from '@/store/player/hook'
+import { useTheme } from '@/store/theme/hook'
+import { useWindowSize } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
-// import { useTheme } from '@/store/theme/hook'
+import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 
-const LyricPage = ({ activeIndex }: { activeIndex: number }) => {
-  const initedRef = useRef(false)
-  const lyric = useMemo(() => <Lyric />, [])
-  switch (activeIndex) {
-    // case 3:
-    case 1:
-      if (!initedRef.current) initedRef.current = true
-      return lyric
-    default:
-      return initedRef.current ? lyric : null
-  }
-  // return activeIndex == 0 || activeIndex == 1 ? setting : null
-}
-
-// global.iskeep = false
-export default memo(({ componentId }: { componentId: string }) => {
-  // const theme = useTheme()
-  const [pageIndex, setPageIndex] = useState(0)
-  const showLyricRef = useRef(false)
-
-  const onPageSelected = ({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    setPageIndex(nativeEvent.position)
-    showLyricRef.current = nativeEvent.position == 1
-    if (showLyricRef.current) {
-      screenkeepAwake()
-    } else {
-      screenUnkeepAwake()
-    }
-  }
-
-  useEffect(() => {
-    let appstateListener = AppState.addEventListener('change', (state) => {
-      switch (state) {
-        case 'active':
-          if (showLyricRef.current && !commonState.componentIds.comment) screenkeepAwake()
-          break
-        case 'background':
-          screenUnkeepAwake()
-          break
-      }
-    })
-
-    const handleComponentIdsChange = (ids: CommonState['componentIds']) => {
-      if (ids.comment) screenUnkeepAwake()
-      else if (AppState.currentState == 'active') screenkeepAwake()
-    }
-
-    global.state_event.on('componentIdsUpdated', handleComponentIdsChange)
-
-    return () => {
-      global.state_event.off('componentIdsUpdated', handleComponentIdsChange)
-      appstateListener.remove()
-      screenUnkeepAwake()
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+const Title = memo(() => {
+  const theme = useTheme()
+  const musicInfo = usePlayerMusicInfo()
 
   return (
-    <>
-      <Header />
-      <View style={styles.container}>
-        <PagerView
-          onPageSelected={onPageSelected}
-          // onPageScrollStateChanged={onPageScrollStateChanged}
-          style={styles.pagerView}
-        >
-          <View collapsable={false}>
-            <Pic componentId={componentId} />
-          </View>
-          <View collapsable={false}>
-            <LyricPage activeIndex={pageIndex} />
-          </View>
-        </PagerView>
-        {/* <View style={styles.pageIndicator} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pageIndicator}>
-          <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 0 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>
-          <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 1 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>
-        </View> */}
-        <Player />
+    <View style={styles.title}>
+      <Text size={18} numberOfLines={1} style={styles.titleText}>{musicInfo.name}</Text>
+      <Text size={13.5} numberOfLines={1} color={theme['c-550']} style={styles.artistText}>{musicInfo.singer}</Text>
+    </View>
+  )
+})
+
+// 将高频播放进度订阅隔离在封面弧形进度组件内，避免整页随进度每秒重渲染导致入场掉帧
+const ProgressArcCover = memo(({ size, pic }: { size: number, pic?: string | null }) => {
+  const { progress, nowPlayTimeStr, maxPlayTimeStr, maxPlayTime } = useProgress()
+  return (
+    <ArcCover
+      size={size}
+      progress={progress}
+      duration={maxPlayTime}
+      pic={pic}
+      nowTime={nowPlayTimeStr}
+      maxTime={maxPlayTimeStr}
+    />
+  )
+})
+
+export default memo(() => {
+  const { width, height } = useWindowSize()
+  const musicInfo = usePlayerMusicInfo()
+  const dragY = useRef(new Animated.Value(0)).current
+  const dismissing = useRef(false)
+
+  const coverSize = Math.min(width * 0.55, height * 0.29)
+
+  useEffect(() => {
+    screenkeepAwake()
+    return () => {
+      screenUnkeepAwake()
+    }
+  }, [])
+
+  // 播放页下滑收起手势（Player Collapse）：顶部区域 1:1 跟手下拉，超过阈值或快甩后顺势滑出底部
+  const panResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, g) => !dismissing.current && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
+    onPanResponderMove: (_, g) => {
+      const dy = g.dy < 0 ? g.dy * 0.12 : g.dy
+      dragY.setValue(dy)
+    },
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > 96 || g.vy > 0.65) {
+        dismissing.current = true
+        Animated.timing(dragY, {
+          toValue: height || 800,
+          duration: MOTION_DUR.sheetExit,
+          easing: MOTION_EASE.in,
+          useNativeDriver: true,
+        }).start(() => {
+          void Navigation.pop(commonState.componentIds.playDetail!, {
+            animations: { pop: { enabled: false } },
+          })
+        })
+      } else {
+        Animated.spring(dragY, {
+          toValue: 0,
+          speed: 22,
+          bounciness: 5,
+          useNativeDriver: true,
+        }).start()
+      }
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(dragY, {
+        toValue: 0,
+        speed: 22,
+        bounciness: 5,
+        useNativeDriver: true,
+      }).start()
+    },
+  }), [dragY, height])
+
+  const sheetScale = dragY.interpolate({
+    inputRange: [0, Math.max(height, 400)],
+    outputRange: [1, 0.95],
+    extrapolate: 'clamp',
+  })
+
+  return (
+    <Animated.View style={[styles.root, { transform: [{ translateY: dragY }, { scale: sheetScale }] }]}>
+      <Backdrop pic={musicInfo.pic} />
+      <View {...panResponder.panHandlers}>
+        <Header />
+        <Title />
       </View>
-    </>
+      <View style={styles.content}>
+        <ProgressArcCover size={coverSize} pic={musicInfo.pic} />
+        <LyricPreview />
+        <MoreBtn />
+        <ControlBar />
+      </View>
+    </Animated.View>
   )
 })
 
 const styles = createStyle({
-  container: {
+  root: {
     flex: 1,
-    flexDirection: 'column',
+    overflow: 'hidden',
   },
-  pagerView: {
+  content: {
     flex: 1,
+    alignItems: 'center',
+    paddingTop: 2,
+    paddingBottom: 6,
   },
-  // pageIndicator: {
-  //   flex: 0,
-  //   flexDirection: 'row',
-  //   justifyContent: 'center',
-  //   paddingTop: 10,
-  //   // backgroundColor: 'rgba(0,0,0,0.1)',
-  // },
-  // pageIndicatorItem: {
-  //   height: 3,
-  //   width: '5%',
-  //   marginLeft: 2,
-  //   marginRight: 2,
-  //   borderRadius: 2,
-  // },
+  title: {
+    alignItems: 'center',
+    paddingLeft: 32,
+    paddingRight: 32,
+    paddingTop: 2,
+    paddingBottom: 8,
+    gap: 2,
+  },
+  titleText: {
+    textAlign: 'center',
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  artistText: {
+    textAlign: 'center',
+    fontWeight: '500',
+  },
 })

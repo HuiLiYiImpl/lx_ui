@@ -1,7 +1,7 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useState } from 'react'
-import { View } from 'react-native'
-import { BorderWidths } from '@/theme'
+import { StyleSheet, View } from 'react-native'
 import ButtonBar from './ActionBar'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { useNavigationComponentDidAppear } from '@/navigation'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
@@ -49,7 +49,7 @@ const Pic = ({ componentId, playCount, imgUrl }: {
 
   return (
     <View style={{ ...styles.listItemImg, width: IMAGE_WIDTH, height: IMAGE_WIDTH }}>
-      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 4 }} />
+      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 12 }} />
       {
         playCount && animated ? <CountText count={playCount} /> : null
       }
@@ -83,67 +83,59 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
     },
   }), [])
 
+  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 60, 67, 0.08)'
+
   return (
-    <View style={{ ...styles.container, paddingTop: statusBarHeight, borderBottomColor: theme['c-border-background'] }}>
-      <View style={{ flexDirection: 'row', flexGrow: 0, flexShrink: 0, padding: 10 }}>
+    <View style={{ ...styles.container, paddingTop: statusBarHeight + 6, borderBottomColor: separatorColor }}>
+      <GlassSurface variant="card" borderRadius={22} liveBlur={false} style={styles.summary}>
         <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
-        <View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, paddingLeft: 5 }} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
-          <Text size={14} numberOfLines={ 1 }>{detailInfo.name}</Text>
+        <View style={styles.title} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
+          <Text size={18} numberOfLines={2} style={styles.titleText}>{detailInfo.name || info.name}</Text>
           <View style={{ flexGrow: 0, flexShrink: 1 }}>
-            <Text size={13} color={theme['c-font-label']} numberOfLines={ 4 }>{detailInfo.desc}</Text>
+            <Text size={12.5} color={theme['c-550']} numberOfLines={ 4 }>{detailInfo.desc}</Text>
           </View>
         </View>
-      </View>
+      </GlassSurface>
       <ButtonBar />
-      {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ flexGrow: 0, flexShrink: 1, paddingTop: 5, paddingRight: 5 }}>
-              <Text style={{ fontSize: 12, color: AppColors.normal20 }} numberOfLines={ 1 }>{playCount || '-'}</Text>
-              <Text style={{ fontSize: 12, color: AppColors.normal30 }} numberOfLines={ 1 }>{this.props.selectListInfo.author || this.props.listDetailData.info.author}</Text>
-            </View>
-      </View> */}
     </View>
   )
 })
 
 const styles = createStyle({
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 6,
+    padding: 14,
+    gap: 14,
+  },
+  title: { flex: 1, gap: 4 },
+  titleText: { fontWeight: '700', letterSpacing: -0.3 },
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
-    borderBottomWidth: BorderWidths.normal,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   listItemImg: {
-    // backgroundColor: '#eee',
     flexGrow: 0,
     flexShrink: 0,
     overflow: 'hidden',
-    // width: 70,
-    // height: 70,
-    // ...Platform.select({
-    //   ios: {
-    //     shadowColor: '#000',
-    //     shadowOffset: {
-    //       width: 0,
-    //       height: 1,
-    //     },
-    //     shadowOpacity: 0.20,
-    //     shadowRadius: 1.41,
-    //   },
-    //   android: {
-    //     elevation: 2,
-    //   },
-    // }),
+    borderRadius: 12,
   },
   playCount: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     width: '100%',
-    fontSize: 12,
-    paddingLeft: 3,
-    paddingRight: 3,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    color: '#fff',
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
+    fontSize: 11,
+    fontWeight: '600',
+    paddingLeft: 4,
+    paddingRight: 4,
+    paddingVertical: 1,
+    backgroundColor: 'rgba(28, 28, 34, 0.68)',
+    color: '#F5F5F7',
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
   },
 })
