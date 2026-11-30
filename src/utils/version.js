@@ -1,8 +1,12 @@
 import { httpGet } from '@/utils/request'
-import { author, name } from '../../package.json'
+import { name } from '../../package.json'
 import { downloadFile, stopDownload, temporaryDirectoryPath } from '@/utils/fs'
 import { getSupportedAbis, installApk } from '@/utils/nativeModules/utils'
 import { APP_PROVIDER_NAME } from '@/config/constant'
+
+const UPDATE_REPO_OWNER = 'HuiLiYiImpl'
+const UPDATE_REPO_NAME = 'lx_ui'
+const UPDATE_BRANCH = 'main'
 
 const abis = [
   'arm64-v8a',
@@ -13,14 +17,11 @@ const abis = [
 ]
 
 const address = [
-  [`https://raw.githubusercontent.com/${author.name}/${name}/master/publish/version.json`, 'direct'],
-  ['https://registry.npmjs.org/lx-music-mobile-version-info/latest', 'npm'],
-  [`https://cdn.jsdelivr.net/gh/${author.name}/${name}/publish/version.json`, 'direct'],
-  [`https://fastly.jsdelivr.net/gh/${author.name}/${name}/publish/version.json`, 'direct'],
-  [`https://gcore.jsdelivr.net/gh/${author.name}/${name}/publish/version.json`, 'direct'],
-  ['https://registry.npmmirror.com/lx-music-mobile-version-info/latest', 'npm'],
-  ['https://gitee.com/lyswhut/lx-music-mobile-versions/raw/master/version.json', 'direct'],
-  ['http://cdn.stsky.cn/lx-music/mobile/version.json', 'direct'],
+  [`https://raw.githubusercontent.com/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}/${UPDATE_BRANCH}/publish/version.json`, 'direct'],
+  [`https://cdn.jsdelivr.net/gh/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
+  [`https://fastly.jsdelivr.net/gh/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
+  [`https://gcore.jsdelivr.net/gh/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}@${UPDATE_BRANCH}/publish/version.json`, 'direct'],
+  [`https://api.github.com/repos/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}/releases/latest`, 'github_release'],
 ]
 
 
@@ -45,12 +46,15 @@ const getDirectInfo = async(url) => {
   })
 }
 
-const getNpmPkgInfo = async(url) => {
+const getGithubReleaseInfo = async(url) => {
   return request(url).then(json => {
-    if (!json.versionInfo) throw new Error('failed')
-    const info = JSON.parse(json.versionInfo)
-    if (info.version == null) throw new Error('failed')
-    return info
+    const tag = typeof json?.tag_name === 'string' ? json.tag_name.replace(/^v/i, '').trim() : ''
+    if (!tag) throw new Error('failed')
+    return {
+      version: tag,
+      desc: typeof json.body === 'string' ? json.body : '',
+      history: [],
+    }
   })
 }
 
@@ -61,8 +65,8 @@ export const getVersionInfo = async(index = 0) => {
     case 'direct':
       promise = getDirectInfo(url)
       break
-    case 'npm':
-      promise = getNpmPkgInfo(url)
+    case 'github_release':
+      promise = getGithubReleaseInfo(url)
       break
   }
 
@@ -86,7 +90,7 @@ let apkSavePath
 
 export const downloadNewVersion = async(version, onDownload = noop) => {
   const abi = await getTargetAbi()
-  const url = `https://github.com/${author.name}/${name}/releases/download/v${version}/${name}-v${version}-${abi}.apk`
+  const url = `https://github.com/${UPDATE_REPO_OWNER}/${UPDATE_REPO_NAME}/releases/download/v${version}/${name}-v${version}-${abi}.apk`
   let savePath = temporaryDirectoryPath + '/lx-music-mobile.apk'
 
   if (downloadJobId) stopDownload(downloadJobId)
