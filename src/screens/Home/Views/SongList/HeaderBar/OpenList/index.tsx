@@ -41,7 +41,7 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
   return (
     <>
       <SpringPressable scaleTo={0.94} style={styles.wrap} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}>
-        <GlassSurface variant="pill" borderRadius={17} liveBlur={false} style={styles.button}>
+        <GlassSurface variant="pill" borderRadius={17} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.38} style={styles.button}>
           <Text size={12.5} color={theme.isDark ? '#F5F5F7' : '#111218'} style={styles.label}>{t('songlist_open')}</Text>
         </GlassSurface>
       </SpringPressable>

@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { type Source, type InitState } from '@/store/hotSearch/state'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { SpringPressable } from '@/components/common/Motion'
 import { getList } from '@/core/hotSearch'
 import Text from '@/components/common/Text'
@@ -27,20 +28,25 @@ const ListItem = ({ keyword, onSearch }: {
   return (
     <SpringPressable
       scaleTo={0.94}
-      style={[styles.button, { backgroundColor: theme['c-primary-alpha-900'], borderColor: theme['c-primary-alpha-800'] }]}
       onPress={() => { onSearch(keyword) }}
     >
-      <Text style={styles.buttonText} color={theme['c-primary-dark-100']} size={13}>{keyword}</Text>
+      <GlassSurface
+        variant="pill"
+        borderRadius={18}
+        liveBlur={false}
+        glowColor={theme['c-primary']}
+        glowIntensity={0.28}
+        style={styles.button}
+      >
+        <Text style={styles.buttonText} color={theme['c-font']} size={13}>{keyword}</Text>
+      </GlassSurface>
     </SpringPressable>
   )
 }
 
 export default forwardRef<HotSearchType, ListProps>((props, ref) => {
-  // const [listType, setListType] = useState<SearchState['searchType']>('music')
-  // const listRef = useRef<MusicListType>(null)
   const [list, setList] = useState<List>([])
   const t = useI18n()
-  // const theme = useTheme()
 
   const isUnmountedRef = useRef(false)
   useEffect(() => {
@@ -62,14 +68,14 @@ export default forwardRef<HotSearchType, ListProps>((props, ref) => {
   return (
     list.length
       ? (
-          <ScrollView>
+          <View>
             <Text style={styles.title} size={16}>{t('search_hot_search')}</Text>
             <View style={styles.list}>
               {
                 list.map(keyword => <ListItem keyword={keyword} key={keyword} onSearch={props.onSearch} />)
               }
             </View>
-          </ScrollView>
+          </View>
         )
       : null
   )
@@ -91,8 +97,6 @@ const styles = createStyle({
   button: {
     paddingHorizontal: 13,
     paddingVertical: 7,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   buttonText: {
     fontWeight: '500',

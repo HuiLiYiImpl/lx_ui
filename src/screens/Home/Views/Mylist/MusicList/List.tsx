@@ -1,9 +1,12 @@
 import { playList } from '@/core/player/player'
 import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
+import { FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
+import { Icon } from '@/components/common/Icon'
+import Text from '@/components/common/Text'
 import listState from '@/store/list/state'
 import playerState from '@/store/player/state'
+import { useTheme } from '@/store/theme/hook'
 import { getListPosition, getListPrevSelectId, saveListPosition } from '@/utils/data'
 // import { useMusicList } from '@/store/list/hook'
 import { getListMusics, setActiveList } from '@/core/list'
@@ -45,7 +48,7 @@ const usePlayIndex = () => {
 
 
 const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll }, ref) => {
-  // const t = useI18n()
+  const theme = useTheme()
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<LX.List.ListMusics>([])
   const listFirstScrollRef = useRef(false)
@@ -268,12 +271,22 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
   }
 
+  const emptyComponent = useMemo(() => (
+    <View style={styles.emptyWrap}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme['c-primary-alpha-900'] }]}>
+        <Icon name="album" rawSize={26} color={theme['c-primary']} />
+      </View>
+      <Text size={15} color={theme['c-font']} style={styles.emptyTitle}>当前列表暂无歌曲</Text>
+      <Text size={12.5} color={theme['c-500']} style={styles.emptyHint}>可在排行榜、歌单或「设置 → 多平台歌单导入」中添加歌曲</Text>
+    </View>
+  ), [theme])
+
   return (
     <FlatList
       ref={flatListRef}
       onScroll={handleScroll}
       style={styles.list}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={currentList.length ? styles.listContent : styles.emptyListContent}
       data={currentList}
       maxToRenderPerBatch={4}
       numColumns={rowInfo.current.rowNum}
@@ -286,6 +299,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       keyExtractor={getkey}
       extraData={activeIndex}
       getItemLayout={getItemLayout}
+      ListEmptyComponent={emptyComponent}
     />
   )
 })
@@ -300,6 +314,32 @@ const styles = createStyle({
   },
   listContent: {
     paddingBottom: 156,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingBottom: 156,
+  },
+  emptyWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 8,
+  },
+  emptyIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontWeight: '700',
+  },
+  emptyHint: {
+    textAlign: 'center',
+    lineHeight: 19,
   },
 })
 

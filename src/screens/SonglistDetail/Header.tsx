@@ -1,5 +1,5 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import ButtonBar from './ActionBar'
 import { GlassSurface } from '@/components/common/GlassSurface'
 import { useNavigationComponentDidAppear } from '@/navigation'
@@ -13,7 +13,7 @@ import { useListInfo } from './state'
 import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
 import { useStatusbarHeight } from '@/store/common/hook'
 
-const IMAGE_WIDTH = scaleSizeW(70)
+const IMAGE_WIDTH = scaleSizeW(82)
 
 const CountText = memo(({ count }: { count: string }) => {
   const [animFade] = useAnimateOnecNumber(0, 1, 250, false)
@@ -49,7 +49,7 @@ const Pic = ({ componentId, playCount, imgUrl }: {
 
   return (
     <View style={{ ...styles.listItemImg, width: IMAGE_WIDTH, height: IMAGE_WIDTH }}>
-      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 12 }} />
+      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 16 }} />
       {
         playCount && animated ? <CountText count={playCount} /> : null
       }
@@ -83,11 +83,9 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
     },
   }), [])
 
-  const separatorColor = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 60, 67, 0.08)'
-
   return (
-    <View style={{ ...styles.container, paddingTop: statusBarHeight + 6, borderBottomColor: separatorColor }}>
-      <GlassSurface variant="card" borderRadius={22} liveBlur={false} style={styles.summary}>
+    <View style={{ ...styles.container, paddingTop: statusBarHeight + 8 }}>
+      <GlassSurface variant="card" borderRadius={22} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.34} style={styles.summary}>
         <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
         <View style={styles.title} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
           <Text size={18} numberOfLines={2} style={styles.titleText}>{detailInfo.name || info.name}</Text>
@@ -115,13 +113,13 @@ const styles = createStyle({
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: 4,
   },
   listItemImg: {
     flexGrow: 0,
     flexShrink: 0,
     overflow: 'hidden',
-    borderRadius: 12,
+    borderRadius: 16,
   },
   playCount: {
     position: 'absolute',
@@ -135,7 +133,7 @@ const styles = createStyle({
     paddingVertical: 1,
     backgroundColor: 'rgba(28, 28, 34, 0.68)',
     color: '#F5F5F7',
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
   },
 })

@@ -2,7 +2,7 @@ import { LIST_IDS } from '@/config/constant'
 import { addListMusics, createList } from '@/core/list'
 import { getListDetail, getListDetailAll } from '@/core/songlist'
 import settingState from '@/store/setting/state'
-import { deduplicationList, formatPlayTime, toNewMusicInfo } from '@/utils'
+import { deduplicationList, formatPlayTime, sizeFormate, toNewMusicInfo } from '@/utils'
 import musicSdk, { findMusic } from '@/utils/musicSdk'
 import { httpFetch } from '@/utils/request'
 
@@ -336,6 +336,409 @@ export const parseTextPlaylist = (
   }
 
   return tracks
+}
+
+// ============================================================
+// 原生平台高可用直导与兜底通道（参考 Bistutu/GoMusic 实测接口）
+// ============================================================
+
+const buildNetEaseNativeTrack = (item: any, privilege: any): LX.Music.MusicInfoOnline | null => {
+  if (!item?.id) return null
+  const types: Array<{ type: string, size: string | null }> = []
+  const _types: Record<string, { size: string | null }> = {}
+  const maxbr = Number(privilege?.maxbr ?? 320000)
+
+  if (privilege?.maxBrLevel === 'hires') {
+    const size = item.hr?.size ? sizeFormate(Number(item.hr.size)) : null
+    types.push({ type: 'flac24bit', size })
+    _types.flac24bit = { size }
+  }
+  if (maxbr >= 999000) {
+    const size = item.sq?.size ? sizeFormate(Number(item.sq.size)) : null
+    types.push({ type: 'flac', size })
+    _types.flac = { size }
+  }
+  if (maxbr >= 320000) {
+    const size = item.h?.size ? sizeFormate(Number(item.h.size)) : null
+    types.push({ type: '320k', size })
+    _types['320k'] = { size }
+  }
+  const size128 = item.l?.size ? sizeFormate(Number(item.l.size)) : null
+  types.push({ type: '128k', size: size128 })
+  _types['128k'] = { size: size128 }
+  types.reverse()
+
+  const artists: string[] = Array.isArray(item.ar)
+    ? item.ar.map((a: any) => String(a?.name ?? '').trim()).filter(Boolean)
+    : Array.isArray(item.artists)
+      ? item.artists.map((a: any) => String(a?.name ?? '').trim()).filter(Boolean)
+      : []
+
+  const dtMs = Number(item.dt ?? item.duration ?? 0)
+  const oldInfo = item.pc
+    ? {
+        singer: String(item.pc.ar ?? ''),
+        name: String(item.pc.sn ?? ''),
+        albumName: String(item.pc.alb ?? ''),
+        albumId: item.al?.id ?? '',
+        source: 'wy',
+        interval: dtMs > 0 ? formatPlayTime(dtMs / 1000) : '',
+        songmid: item.id,
+        img: String(item.al?.picUrl ?? ''),
+        types,
+        _types,
+      }
+    : {
+        singer: artists.join('、'),
+        name: String(item.name ?? ''),
+        albumName: String(item.al?.name ?? item.album?.name ?? ''),
+        albumId: item.al?.id ?? item.album?.id ?? '',
+        source: 'wy',
+        interval: dtMs > 0 ? formatPlayTime(dtMs / 1000) : '',
+        songmid: item.id,
+        img: String(item.al?.picUrl ?? item.album?.picUrl ?? ''),
+        types,
+        _types,
+      }
+
+  if (!oldInfo.name) return null
+  return toNewMusicInfo(oldInfo) as LX.Music.MusicInfoOnline
+}
+
+const resolveNetEasePlaylistId = async(rawInput: string): Promise<{ id: string, cookie: string }> => {
+  let idPart = rawInput.trim()
+  let cookie = 'MUSIC_U='
+  if (idPart.includes('###')) {
+    const [urlPart, tokenPart] = idPart.split('###')
+    idPart = urlPart.trim()
+    if (tokenPart?.trim()) cookie = `MUSIC_U=${tokenPart.trim()}`
+  }
+
+  const extractId = (str: string): string => {
+    if (/^\d+$/.test(str)) return str
+    const qMatch = /[?&]id=(\d+)/i.exec(str)
+    if (qMatch) return qMatch[1]
+    const pMatch = /\/playlist\/(\d+)/i.exec(str)
+    if (pMatch) return pMatch[1]
+    return ''
+  }
+
+  let id = extractId(idPart)
+  if (!id && /^https?:\/\//i.test(idPart)) {
+    const resp = await httpFetch(idPart, {
+      headers: { 'User-Agent': MOBILE_UA },
+      timeout: 15000,
+    }).promise
+    id = extractId(String(resp.url ?? ''))
+    if (!id && typeof resp.body === 'string') {
+      id = /playlist\?id=(\d+)/i.exec(resp.body)?.[1] ?? /\/playlist\/(\d+)/i.exec(resp.body)?.[1] ?? ''
+    }
+  }
+
+  if (!id) {
+    throw new Error('未能从网易云链接中提取到有效的歌单 ID')
+  }
+  return { id, cookie }
+}
+
+const fetchNetEasePlaylistDirect = async(
+  rawInput: string,
+  onProgress?: (progress: ImportProgress) => void,
+  cancelToken?: ImportCancelToken,
+): Promise<{ name: string, sourceListId: string, tracks: LX.Music.MusicInfoOnline[] }> => {
+  const { id, cookie } = await resolveNetEasePlaylistId(rawInput)
+  const headers = {
+    'User-Agent': DESKTOP_UA,
+    Referer: 'https://music.163.com/',
+    Cookie: cookie,
+  }
+
+  const resp = await httpFetch('https://music.163.com/api/v6/playlist/detail', {
+    method: 'post',
+    headers,
+    credentials: 'omit',
+    form: {
+      id,
+      n: '100000',
+      s: '8',
+    },
+    timeout: 15000,
+  }).promise
+
+  const body: any = resp.body
+  if (body?.code === 401 || body?.code === 403) {
+    throw new Error('该网易云歌单未公开，请先设为公开或在链接后追加 ###MUSIC_U')
+  }
+  if (resp.statusCode !== 200 || body?.code !== 200 || !body?.playlist) {
+    throw new Error(`无法读取网易云歌单（code=${String(body?.code ?? resp.statusCode)}），请确认歌单已公开`)
+  }
+
+  const playlist = body.playlist
+  const playlistName = String(playlist.name ?? '').trim() || '网易云歌单'
+  const rawTrackIds: any[] = Array.isArray(playlist.trackIds) ? playlist.trackIds : []
+  const ids = rawTrackIds
+    .map(item => String(item?.id ?? '').trim())
+    .filter(Boolean)
+    .slice(0, MAX_EXTERNAL_TRACKS)
+
+  const seedMap = new Map<string, LX.Music.MusicInfoOnline>()
+  const embeddedTracks: any[] = Array.isArray(playlist.tracks) ? playlist.tracks : []
+  const embeddedPrivs: any[] = Array.isArray(body.privileges) ? body.privileges : []
+  const embeddedPrivMap = new Map<string, any>()
+  for (const priv of embeddedPrivs) {
+    if (priv?.id != null) embeddedPrivMap.set(String(priv.id), priv)
+  }
+  for (const song of embeddedTracks) {
+    const sid = String(song?.id ?? '')
+    const native = buildNetEaseNativeTrack(song, embeddedPrivMap.get(sid))
+    if (native && sid) seedMap.set(sid, native)
+  }
+
+  if (ids.length === 0) {
+    const tracks = Array.from(seedMap.values())
+    if (!tracks.length) throw new Error('该网易云歌单为空或未公开')
+    return { name: playlistName, sourceListId: id, tracks }
+  }
+
+  const missingIds = ids.filter(sid => !seedMap.has(sid))
+  const total = ids.length
+  let loadedCount = total - missingIds.length
+
+  onProgress?.({
+    stage: 'parsing',
+    platform: 'wy',
+    playlistName,
+    current: loadedCount,
+    total,
+    matched: loadedCount,
+    failed: 0,
+  })
+
+  // 分片 200 首批量拉取歌曲详情（避开网易云单次大批量截断与封禁）
+  const chunkSize = 200
+  for (let start = 0; start < missingIds.length; start += chunkSize) {
+    if (cancelToken?.cancelled) throw new Error('已取消导入')
+    const chunk = missingIds.slice(start, start + chunkSize)
+    let chunkLoaded = 0
+
+    try {
+      const detailResp = await httpFetch('https://music.163.com/api/v3/song/detail', {
+        method: 'post',
+        headers,
+        credentials: 'omit',
+        form: {
+          c: JSON.stringify(chunk.map(sid => ({ id: Number(sid) || sid }))),
+        },
+        timeout: 15000,
+      }).promise
+      const detailBody: any = detailResp.body
+      if (detailResp.statusCode === 200 && detailBody?.code === 200 && Array.isArray(detailBody.songs)) {
+        const privMap = new Map<string, any>()
+        if (Array.isArray(detailBody.privileges)) {
+          for (const priv of detailBody.privileges) {
+            if (priv?.id != null) privMap.set(String(priv.id), priv)
+          }
+        }
+        for (const song of detailBody.songs) {
+          const sid = String(song?.id ?? '')
+          const native = buildNetEaseNativeTrack(song, privMap.get(sid))
+          if (native && sid && !seedMap.has(sid)) {
+            seedMap.set(sid, native)
+            chunkLoaded++
+          }
+        }
+      }
+    } catch {}
+
+    // 若 v3 分片仍有缺失，降级走旧版只读详情接口补全
+    const stillMissing = chunk.filter(sid => !seedMap.has(sid))
+    if (stillMissing.length > 0 && !cancelToken?.cancelled) {
+      try {
+        const legacyResp = await httpFetch(
+          `https://music.163.com/api/song/detail?ids=${encodeURIComponent(JSON.stringify(stillMissing))}`,
+          { headers, credentials: 'omit', timeout: 15000 },
+        ).promise
+        const legacyBody: any = legacyResp.body
+        if (legacyResp.statusCode === 200 && legacyBody?.code === 200 && Array.isArray(legacyBody.songs)) {
+          for (const song of legacyBody.songs) {
+            const sid = String(song?.id ?? '')
+            const native = buildNetEaseNativeTrack(song, null)
+            if (native && sid && !seedMap.has(sid)) {
+              seedMap.set(sid, native)
+              chunkLoaded++
+            }
+          }
+        }
+      } catch {}
+    }
+
+    loadedCount += chunkLoaded
+    onProgress?.({
+      stage: 'parsing',
+      platform: 'wy',
+      playlistName,
+      current: Math.min(total, loadedCount),
+      total,
+      matched: Math.min(total, loadedCount),
+      failed: 0,
+    })
+  }
+
+  const orderedTracks: LX.Music.MusicInfoOnline[] = []
+  for (const sid of ids) {
+    const track = seedMap.get(sid)
+    if (track) orderedTracks.push(track)
+  }
+
+  if (!orderedTracks.length) {
+    throw new Error('未能读取到网易云歌单曲目，请稍后重试')
+  }
+
+  return {
+    name: playlistName,
+    sourceListId: rawInput.includes('###') ? rawInput : id,
+    tracks: deduplicationList(orderedTracks),
+  }
+}
+
+const buildQQNativeTrack = (song: any): LX.Music.MusicInfoOnline | null => {
+  const songmid = String(song?.songmid ?? song?.mid ?? '').trim()
+  const name = String(song?.songname ?? song?.name ?? song?.title ?? '').trim()
+  if (!songmid || !name) return null
+
+  const singers: string[] = Array.isArray(song?.singer)
+    ? song.singer.map((s: any) => String(s?.name ?? '').trim()).filter(Boolean)
+    : []
+  const file = song?.file ?? {}
+  const size128 = Number(file.size_128mp3 ?? song?.size128 ?? 0)
+  const size320 = Number(file.size_320mp3 ?? song?.size320 ?? 0)
+  const sizeFlac = Number(file.size_flac ?? song?.sizeflac ?? 0)
+  const sizeHires = Number(file.size_hires ?? 0)
+
+  const types: Array<{ type: string, size: string }> = []
+  const _types: Record<string, { size: string }> = {}
+  if (size128 > 0) {
+    const size = sizeFormate(size128)
+    types.push({ type: '128k', size })
+    _types['128k'] = { size }
+  }
+  if (size320 > 0) {
+    const size = sizeFormate(size320)
+    types.push({ type: '320k', size })
+    _types['320k'] = { size }
+  }
+  if (sizeFlac > 0) {
+    const size = sizeFormate(sizeFlac)
+    types.push({ type: 'flac', size })
+    _types.flac = { size }
+  }
+  if (sizeHires > 0) {
+    const size = sizeFormate(sizeHires)
+    types.push({ type: 'flac24bit', size })
+    _types.flac24bit = { size }
+  }
+  if (types.length === 0) {
+    types.push({ type: '128k', size: '' })
+    _types['128k'] = { size: '' }
+  }
+
+  const albumMid = String(song?.albummid ?? song?.album?.mid ?? '').trim()
+  const albumId = song?.albumid ?? song?.album?.id ?? ''
+  const albumName = String(song?.albumname ?? song?.album?.name ?? '').trim()
+  const intervalSec = Number(song?.interval ?? 0)
+  const strMediaMid = String(file.media_mid ?? song?.strMediaMid ?? songmid)
+  const img = albumMid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${albumMid}.jpg` : ''
+
+  return toNewMusicInfo({
+    singer: singers.join('、'),
+    name,
+    albumName,
+    albumId,
+    albumMid,
+    songmid,
+    songId: song?.songid ?? song?.id ?? '',
+    strMediaMid,
+    source: 'tx',
+    interval: intervalSec > 0 ? formatPlayTime(intervalSec) : '',
+    img,
+    types,
+    _types,
+  }) as LX.Music.MusicInfoOnline
+}
+
+const fetchQQPlaylistFallback = async(rawInput: string): Promise<{ name: string, sourceListId: string, tracks: LX.Music.MusicInfoOnline[] }> => {
+  const extractId = (str: string): string => {
+    if (/^\d+$/.test(str)) return str
+    return /\/playlist\/(\d+)/i.exec(str)?.[1] ?? /[?&](?:id|disstid)=(\d+)/i.exec(str)?.[1] ?? ''
+  }
+
+  let id = extractId(rawInput)
+  if (!id && /^https?:\/\//i.test(rawInput)) {
+    const resp = await httpFetch(rawInput, { headers: { 'User-Agent': MOBILE_UA }, timeout: 15000 }).promise
+    id = extractId(String(resp.url ?? ''))
+  }
+  if (!id) throw new Error('无法从 QQ 音乐链接中识别歌单 ID')
+
+  const headers = {
+    Referer: 'https://y.qq.com/',
+    Origin: 'https://y.qq.com',
+    'User-Agent': DESKTOP_UA,
+  }
+  const endpoints = [
+    `https://c.y.qq.com/v8/fcg-bin/fcg_v8_playlist_cp.fcg?id=${encodeURIComponent(id)}&format=json&inCharset=utf-8&outCharset=utf-8`,
+    `https://i.y.qq.com/v8/fcg-bin/fcg_v8_playlist_cp.fcg?id=${encodeURIComponent(id)}&format=json&inCharset=utf-8&outCharset=utf-8`,
+    `https://i.y.qq.com/qzone-music/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&utf8=1&onlysong=0&nosign=1&disstid=${encodeURIComponent(id)}&format=json`,
+  ]
+
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await httpFetch(endpoint, { headers, timeout: 15000 }).promise
+      let body: any = resp.body
+      if (typeof body === 'string') {
+        const trimmed = body.trim().replace(/;$/, '')
+        const lp = trimmed.indexOf('(')
+        if (lp > 0 && trimmed.endsWith(')')) {
+          try {
+            body = JSON.parse(trimmed.slice(lp + 1, -1))
+          } catch {}
+        }
+      }
+      const cdlist: any[] = body?.data?.cdlist ?? body?.cdlist ?? []
+      const cd = cdlist[0]
+      const songlist: any[] = Array.isArray(cd?.songlist) ? cd.songlist : []
+      if (songlist.length > 0) {
+        const tracks = songlist
+          .map(buildQQNativeTrack)
+          .filter((item): item is LX.Music.MusicInfoOnline => item != null)
+        if (tracks.length > 0) {
+          return {
+            name: String(cd.dissname ?? '').trim() || 'QQ音乐歌单',
+            sourceListId: id,
+            tracks: deduplicationList(tracks),
+          }
+        }
+      }
+    } catch {}
+  }
+
+  throw new Error('QQ 音乐歌单暂时无法读取，请确认歌单已设为公开')
+}
+
+const formatImportError = (err: unknown): string => {
+  const raw = err instanceof Error ? err.message : String(err ?? '')
+  const trimmed = raw.trim()
+  if (!trimmed) return '歌单导入失败，请稍后重试'
+  const lower = trimmed.toLowerCase()
+  if (lower === 'try max num' || lower === 'link try max num' || lower === 'failed' || lower === 'get list error') {
+    return '歌单读取失败，请确认链接有效且歌单已设为公开后重试'
+  }
+  if (lower.includes('network request failed')) {
+    return '网络连接失败，请检查网络后重试'
+  }
+  if (lower.includes('aborted') || lower.includes('timeout')) {
+    return '请求超时，请检查网络环境后重试'
+  }
+  return trimmed
 }
 
 // ============================================================
@@ -1162,49 +1565,74 @@ export const importPlaylistFromLink = async({
 
   // 1) 原生 5 平台直导（保留原生音质信息 + 支持后续同步）
   if (isNativePlatform(platform)) {
-    const detail = await getListDetail(normalized, platform, 1, true)
-    if (cancelToken?.cancelled) {
-      throw new Error('已取消导入')
-    }
-    const allTracks = await getListDetailAll(platform, normalized, false)
-    if (cancelToken?.cancelled) {
-      throw new Error('已取消导入')
-    }
-    if (!allTracks.length) {
-      throw new Error('未能读取到歌曲，请检查歌单链接是否公开有效')
-    }
+    try {
+      let parsedName = ''
+      let allTracks: LX.Music.MusicInfoOnline[] = []
+      let sourceListId = normalized
 
-    const rawName = detail?.info?.name?.trim() ?? ''
-    const parsedName = rawName.length > 0 ? rawName : `${getPlatformLabel(platform)}歌单`
-    const finalName = customPlaylistName.trim() || parsedName
+      if (platform === 'wy') {
+        // 网易云优先走 GoMusic 实测的 v6/playlist/detail + 200 分片 v3/song/detail（彻底避开 linux/forward 报错）
+        const wyData = await fetchNetEasePlaylistDirect(normalized, onProgress, cancelToken)
+        parsedName = wyData.name
+        allTracks = wyData.tracks
+        sourceListId = wyData.sourceListId
+      } else {
+        try {
+          const detail = await getListDetail(normalized, platform, 1, true)
+          if (cancelToken?.cancelled) throw new Error('已取消导入')
+          allTracks = await getListDetailAll(platform, normalized, false)
+          if (cancelToken?.cancelled) throw new Error('已取消导入')
+          const rawName = detail?.info?.name?.trim() ?? ''
+          parsedName = rawName.length > 0 ? rawName : `${getPlatformLabel(platform)}歌单`
+        } catch (sdkErr) {
+          if (cancelToken?.cancelled) throw new Error('已取消导入')
+          if (platform === 'tx') {
+            const qqFallback = await fetchQQPlaylistFallback(normalized)
+            parsedName = qqFallback.name
+            allTracks = qqFallback.tracks
+            sourceListId = qqFallback.sourceListId
+          } else {
+            throw sdkErr
+          }
+        }
+      }
 
-    onProgress?.({
-      stage: 'saving',
-      platform,
-      playlistName: finalName,
-      current: allTracks.length,
-      total: allTracks.length,
-      matched: allTracks.length,
-      failed: 0,
-    })
+      if (!allTracks.length) {
+        throw new Error('未能读取到歌曲，请检查歌单链接是否公开有效')
+      }
 
-    const saved = await saveImportedTracks({
-      tracks: allTracks,
-      destinationListId,
-      listName: finalName,
-      nativeSource: platform,
-      nativeSourceListId: normalized,
-    })
+      const finalName = customPlaylistName.trim() || parsedName
 
-    return {
-      listId: saved.listId,
-      listName: saved.listName,
-      platform,
-      totalParsed: allTracks.length,
-      importedCount: allTracks.length,
-      unmatchedTracks: [],
-      cancelled: false,
-      isNativeDirect: true,
+      onProgress?.({
+        stage: 'saving',
+        platform,
+        playlistName: finalName,
+        current: allTracks.length,
+        total: allTracks.length,
+        matched: allTracks.length,
+        failed: 0,
+      })
+
+      const saved = await saveImportedTracks({
+        tracks: allTracks,
+        destinationListId,
+        listName: finalName,
+        nativeSource: platform,
+        nativeSourceListId: sourceListId,
+      })
+
+      return {
+        listId: saved.listId,
+        listName: saved.listName,
+        platform,
+        totalParsed: allTracks.length,
+        importedCount: allTracks.length,
+        unmatchedTracks: [],
+        cancelled: false,
+        isNativeDirect: true,
+      }
+    } catch (err) {
+      throw new Error(formatImportError(err))
     }
   }
 

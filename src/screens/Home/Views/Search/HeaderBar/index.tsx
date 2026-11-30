@@ -50,10 +50,10 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
 
   return (
     <View style={styles.searchBar}>
-      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} style={styles.selector}>
+      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.34} style={styles.selector}>
         <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center fontSize={13} />
       </GlassSurface>
-      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} style={styles.input}>
+      <GlassSurface variant="pill" borderRadius={999} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.32} style={styles.input}>
         <Icon name="search-2" rawSize={15} color={theme['c-500']} />
         <SearchInput
           ref={searchInputRef}

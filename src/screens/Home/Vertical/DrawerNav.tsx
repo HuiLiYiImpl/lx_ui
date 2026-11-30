@@ -77,7 +77,7 @@ export default memo(() => {
 
   return (
     <View style={[styles.drawerOuter, { paddingTop: statusBarHeight + 8 }]}>
-      <GlassSurface variant="drawer" borderRadius={28} blurRadius={28} liveBlur style={styles.drawerGlass}>
+      <GlassSurface variant="drawer" borderRadius={28} blurRadius={28} liveBlur glowColor={theme['c-primary']} glowIntensity={0.28} style={styles.drawerGlass}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <BrandLogo size={40} />

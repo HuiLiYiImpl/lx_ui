@@ -66,11 +66,85 @@ export default {
     }
     return { id, cookie }
   },
-  async getListDetail(rawId, page, tryNum = 0) { // 获取歌曲列表内的音乐
-    if (tryNum > 2) return Promise.reject(new Error('try max num'))
+  async getListDetailByV6(id, page) {
+    const requestObj = httpFetch('https://music.163.com/api/v6/playlist/detail', {
+      method: 'post',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Referer: 'https://music.163.com/',
+        Cookie: this.cookie,
+      },
+      credentials: 'omit',
+      cache: 'default',
+      form: {
+        id,
+        n: this.limit_song,
+        s: 8,
+      },
+    })
+    const { statusCode, body } = await requestObj.promise
+    if (statusCode !== 200 || !body || body.code !== this.successCode || !body.playlist) {
+      throw new Error(body?.code === 401 || body?.code === 403 ? '该网易云歌单未公开' : '获取网易云歌单失败')
+    }
 
+    const limit = 1000
+    const rangeStart = (page - 1) * limit
+    const trackIds = Array.isArray(body.playlist.trackIds) ? body.playlist.trackIds : []
+    const total = trackIds.length || (Array.isArray(body.playlist.tracks) ? body.playlist.tracks.length : 0)
+
+    let list
+    if (trackIds.length > 0 && Array.isArray(body.privileges) && trackIds.length === body.privileges.length && Array.isArray(body.playlist.tracks) && body.playlist.tracks.length === trackIds.length) {
+      list = this.filterListDetail(body)
+    } else if (trackIds.length > 0) {
+      const pageIds = trackIds.slice(rangeStart, rangeStart + limit).map(t => t.id)
+      const songs = []
+      const privileges = []
+      for (let i = 0; i < pageIds.length; i += 200) {
+        const chunk = pageIds.slice(i, i + 200)
+        const detailResp = await httpFetch('https://music.163.com/api/v3/song/detail', {
+          method: 'post',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            Referer: 'https://music.163.com/',
+            Cookie: this.cookie,
+          },
+          credentials: 'omit',
+          form: {
+            c: JSON.stringify(chunk.map(sid => ({ id: sid }))),
+          },
+        }).promise
+        if (detailResp.statusCode === 200 && detailResp.body?.code === 200 && Array.isArray(detailResp.body.songs)) {
+          songs.push(...detailResp.body.songs)
+          if (Array.isArray(detailResp.body.privileges)) privileges.push(...detailResp.body.privileges)
+        }
+      }
+      list = this.filterListDetail({ playlist: { tracks: songs }, privileges })
+    } else {
+      list = Array.isArray(body.playlist.tracks) ? this.filterListDetail(body) : []
+    }
+
+    return {
+      list,
+      page,
+      limit,
+      total,
+      source: 'wy',
+      info: {
+        play_count: formatPlayCount(body.playlist.playCount),
+        name: body.playlist.name,
+        img: body.playlist.coverImgUrl,
+        desc: body.playlist.description,
+        author: body.playlist.creator?.nickname ?? '',
+      },
+    }
+  },
+  async getListDetail(rawId, page, tryNum = 0) { // 获取歌曲列表内的音乐
     const { id, cookie } = await this.getListId(rawId)
     if (cookie) this.cookie = cookie
+
+    if (tryNum > 1) {
+      return this.getListDetailByV6(id, page)
+    }
 
     const requestObj_listDetail = httpFetch('https://music.163.com/api/linux/forward', {
       method: 'post',
@@ -90,8 +164,18 @@ export default {
         },
       }),
     })
-    const { statusCode, body } = await requestObj_listDetail.promise
-    if (statusCode !== 200 || body.code !== this.successCode) return this.getListDetail(id, page, ++tryNum)
+    let statusCode
+    let body
+    try {
+      const resp = await requestObj_listDetail.promise
+      statusCode = resp.statusCode
+      body = resp.body
+    } catch {
+      return this.getListDetailByV6(id, page)
+    }
+    if (statusCode !== 200 || body?.code !== this.successCode) {
+      return this.getListDetailByV6(id, page)
+    }
     let limit = 1000
     let rangeStart = (page - 1) * limit
     // console.log(body)
@@ -103,11 +187,7 @@ export default {
         list = (await musicDetailApi.getList(body.playlist.trackIds.slice(rangeStart, limit * page).map(trackId => trackId.id))).list
       } catch (err) {
         console.log(err)
-        if (err.message == 'try max num') {
-          throw err
-        } else {
-          return this.getListDetail(id, page, ++tryNum)
-        }
+        return this.getListDetailByV6(id, page)
       }
     }
     // console.log(list)

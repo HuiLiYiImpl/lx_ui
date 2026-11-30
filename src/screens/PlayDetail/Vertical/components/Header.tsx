@@ -1,8 +1,9 @@
 import { memo, useRef } from 'react'
-import { TouchableOpacity, View } from 'react-native'
+import { View } from 'react-native'
 
 import { pop } from '@/navigation'
 import { GlassSurface } from '@/components/common/GlassSurface'
+import { SpringPressable } from '@/components/common/Motion'
 import StatusBar from '@/components/common/StatusBar'
 import { useTheme } from '@/store/theme/hook'
 import { Icon } from '@/components/common/Icon'
@@ -32,22 +33,25 @@ export default memo(() => {
     <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <StatusBar />
       <View style={styles.container}>
-        <TouchableOpacity style={styles.btn} activeOpacity={0.7} onPress={back}>
-          <GlassSurface variant="circle" borderRadius={19} liveBlur={false} style={styles.circle}>
+        <SpringPressable scaleTo={0.86} style={styles.btn} onPress={back}>
+          <GlassSurface variant="circle" borderRadius={19} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.42} style={styles.circle}>
             <View style={styles.iconDown}>
               <Icon name="chevron-left" color={theme['c-font']} size={17} />
             </View>
           </GlassSurface>
-        </TouchableOpacity>
-        <View style={styles.space}>
-          <View style={[styles.grabber, { backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(17, 18, 24, 0.22)' }]} />
+        </SpringPressable>
+        <View style={styles.spacer} />
+        <View style={styles.rightGroup}>
+          <TimeoutExitBtn />
+          <SpringPressable scaleTo={0.86} style={styles.btn} onPress={showSetting}>
+            <GlassSurface variant="circle" borderRadius={19} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.42} style={styles.circle}>
+              <Icon name="slider" color={theme['c-font']} size={16} />
+            </GlassSurface>
+          </SpringPressable>
         </View>
-        <TimeoutExitBtn />
-        <TouchableOpacity style={styles.btn} activeOpacity={0.7} onPress={showSetting}>
-          <GlassSurface variant="circle" borderRadius={19} liveBlur={false} style={styles.circle}>
-            <Icon name="slider" color={theme['c-font']} size={16} />
-          </GlassSurface>
-        </TouchableOpacity>
+        <View pointerEvents="none" style={styles.grabberWrap}>
+          <View style={[styles.grabber, { backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.30)' : 'rgba(17, 18, 24, 0.22)' }]} />
+        </View>
       </View>
       <SettingPopup ref={popupRef} direction="vertical" />
     </View>
@@ -59,12 +63,12 @@ const styles = createStyle({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 10,
-    paddingRight: 10,
+    paddingLeft: 12,
+    paddingRight: 12,
   },
   btn: {
-    width: 44,
-    height: '100%',
+    width: 42,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -77,8 +81,20 @@ const styles = createStyle({
   iconDown: {
     transform: [{ rotate: '-90deg' }],
   },
-  space: {
+  spacer: {
     flex: 1,
+  },
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  grabberWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -122,7 +122,7 @@ export default forwardRef<ListSearchBarType, ListSearchBarProps>(({ onSearch, on
   const component = useMemo(() => {
     return (
       <Animated.View style={animaStyle}>
-        <GlassSurface variant="pill" borderRadius={18} liveBlur={false} style={styles.glassBar}>
+        <GlassSurface variant="pill" borderRadius={18} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.38} style={styles.glassBar}>
           <View style={styles.content}>
             <Icon name="search-2" rawSize={15} color={theme['c-500']} />
             <SearchInput ref={searchInputRef} onSearch={onSearch} />

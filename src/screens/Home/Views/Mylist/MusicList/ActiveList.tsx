@@ -65,6 +65,8 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
       variant="pill"
       borderRadius={18}
       liveBlur={false}
+      glowColor={theme['c-primary']}
+      glowIntensity={0.36}
       pointerEvents={visibleBar ? 'auto' : 'none'}
       importantForAccessibility={visibleBar ? 'auto' : 'no-hide-descendants'}
       style={[styles.currentList, { opacity: visibleBar ? 1 : 0 }]}

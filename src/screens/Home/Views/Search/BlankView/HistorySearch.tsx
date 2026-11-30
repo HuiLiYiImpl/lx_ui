@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { StyleSheet, TouchableOpacity, View } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 import { type InitState } from '@/store/hotSearch/state'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { SpringPressable } from '@/components/common/Motion'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
@@ -21,11 +22,19 @@ const ListItem = ({ keyword, onSearch, onRemove }: {
   return (
     <SpringPressable
       scaleTo={0.94}
-      style={[styles.button, { backgroundColor: theme['c-primary-alpha-900'], borderColor: theme['c-primary-alpha-800'] }]}
       onPress={() => { onSearch(keyword) }}
       onLongPress={() => { onRemove(keyword) }}
     >
-      <Text style={styles.buttonText} color={theme['c-primary-dark-100']} size={13}>{keyword}</Text>
+      <GlassSurface
+        variant="pill"
+        borderRadius={18}
+        liveBlur={false}
+        glowColor={theme['c-primary']}
+        glowIntensity={0.28}
+        style={styles.button}
+      >
+        <Text style={styles.buttonText} color={theme['c-font']} size={13}>{keyword}</Text>
+      </GlassSurface>
     </SpringPressable>
   )
 }
@@ -120,8 +129,6 @@ const styles = createStyle({
   button: {
     paddingHorizontal: 13,
     paddingVertical: 7,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   buttonText: {
     fontWeight: '500',

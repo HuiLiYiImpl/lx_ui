@@ -567,50 +567,54 @@ export default forwardRef<PlaylistImportModalType, {}>((_props, ref) => {
         : null}
 
       <View style={styles.footerRow}>
-        <SpringPressable
-          scaleTo={0.95}
-          onPress={() => dialogRef.current?.setVisible(false)}
-          style={styles.footerBtnHalf}
-        >
-          <GlassSurface
-            variant="pill"
-            borderRadius={15}
-            liveBlur={false}
-            tintColor={surfaceTint}
-            glowColor={theme['c-primary']}
-            glowIntensity={0.28}
-            style={styles.footerBtnSurface}
+        <View style={styles.footerBtnHalf}>
+          <SpringPressable
+            scaleTo={0.95}
+            onPress={() => dialogRef.current?.setVisible(false)}
           >
-            <Text size={13.5} color={theme['c-600']} style={styles.footerBtnText}>取消</Text>
-          </GlassSurface>
-        </SpringPressable>
+            <GlassSurface
+              variant="pill"
+              borderRadius={15}
+              liveBlur={false}
+              tintColor={surfaceTint}
+              glowColor={theme['c-primary']}
+              glowIntensity={0.28}
+              style={styles.footerBtnSurface}
+            >
+              <Text size={13.5} color={theme['c-600']} style={styles.footerBtnText}>取消</Text>
+            </GlassSurface>
+          </SpringPressable>
+        </View>
 
-        <SpringPressable
-          scaleTo={0.95}
-          onPress={() => { void handleStartImport() }}
-          style={styles.footerBtnHalf}
-        >
-          <GlassSurface
-            variant="pill"
-            borderRadius={15}
-            liveBlur={false}
-            tintColor={theme['c-primary']}
-            borderColor="rgba(255, 255, 255, 0.28)"
-            highlightColor="rgba(255, 255, 255, 0.60)"
-            glowColor={theme['c-primary']}
-            glowIntensity={0.78}
-            style={styles.footerBtnSurface}
+        <View style={styles.footerBtnHalf}>
+          <SpringPressable
+            scaleTo={0.95}
+            onPress={() => { void handleStartImport() }}
           >
-            <Text size={13.5} color={activePillTextColor} style={styles.footerBtnTextPrimary}>开始导入</Text>
-          </GlassSurface>
-        </SpringPressable>
+            <GlassSurface
+              variant="pill"
+              borderRadius={15}
+              liveBlur={false}
+              tintColor={theme['c-primary']}
+              borderColor="rgba(255, 255, 255, 0.28)"
+              highlightColor="rgba(255, 255, 255, 0.60)"
+              glowColor={theme['c-primary']}
+              glowIntensity={0.78}
+              style={styles.footerBtnSurface}
+            >
+              <Text size={13.5} color={activePillTextColor} style={styles.footerBtnTextPrimary}>开始导入</Text>
+            </GlassSurface>
+          </SpringPressable>
+        </View>
       </View>
     </>
   )
 
   const renderProgress = () => {
     const stageText = progress?.stage === 'parsing'
-      ? '正在解析歌单信息与曲目列表...'
+      ? (progress.total > 0
+          ? `正在读取歌单曲目 ${progress.current} / ${progress.total}`
+          : '正在解析歌单信息与曲目列表...')
       : progress?.stage === 'saving'
         ? '正在写入本地歌单...'
         : `正在匹配曲目 ${progress?.current ?? 0} / ${progress?.total ?? 0}`
@@ -741,35 +745,39 @@ export default forwardRef<PlaylistImportModalType, {}>((_props, ref) => {
           : null}
 
         <View style={styles.footerRow}>
-          <SpringPressable scaleTo={0.95} onPress={handleResetForMore} style={styles.footerBtnHalf}>
-            <GlassSurface
-              variant="pill"
-              borderRadius={15}
-              liveBlur={false}
-              tintColor={surfaceTint}
-              glowColor={theme['c-primary']}
-              glowIntensity={0.30}
-              style={styles.footerBtnSurface}
-            >
-              <Text size={13.5} color={theme['c-600']} style={styles.footerBtnText}>继续导入</Text>
-            </GlassSurface>
-          </SpringPressable>
+          <View style={styles.footerBtnHalf}>
+            <SpringPressable scaleTo={0.95} onPress={handleResetForMore}>
+              <GlassSurface
+                variant="pill"
+                borderRadius={15}
+                liveBlur={false}
+                tintColor={surfaceTint}
+                glowColor={theme['c-primary']}
+                glowIntensity={0.30}
+                style={styles.footerBtnSurface}
+              >
+                <Text size={13.5} color={theme['c-600']} style={styles.footerBtnText}>继续导入</Text>
+              </GlassSurface>
+            </SpringPressable>
+          </View>
 
-          <SpringPressable scaleTo={0.95} onPress={handleViewImportedList} style={styles.footerBtnHalf}>
-            <GlassSurface
-              variant="pill"
-              borderRadius={15}
-              liveBlur={false}
-              tintColor={theme['c-primary']}
-              borderColor="rgba(255, 255, 255, 0.28)"
-              highlightColor="rgba(255, 255, 255, 0.60)"
-              glowColor={theme['c-primary']}
-              glowIntensity={0.78}
-              style={styles.footerBtnSurface}
-            >
-              <Text size={13.5} color={activePillTextColor} style={styles.footerBtnTextPrimary}>查看歌单</Text>
-            </GlassSurface>
-          </SpringPressable>
+          <View style={styles.footerBtnHalf}>
+            <SpringPressable scaleTo={0.95} onPress={handleViewImportedList}>
+              <GlassSurface
+                variant="pill"
+                borderRadius={15}
+                liveBlur={false}
+                tintColor={theme['c-primary']}
+                borderColor="rgba(255, 255, 255, 0.28)"
+                highlightColor="rgba(255, 255, 255, 0.60)"
+                glowColor={theme['c-primary']}
+                glowIntensity={0.78}
+                style={styles.footerBtnSurface}
+              >
+                <Text size={13.5} color={activePillTextColor} style={styles.footerBtnTextPrimary}>查看歌单</Text>
+              </GlassSurface>
+            </SpringPressable>
+          </View>
         </View>
       </View>
     )

@@ -1,28 +1,36 @@
-import { TouchableOpacity } from 'react-native'
+import { GlassSurface } from '@/components/common/GlassSurface'
 import { Icon } from '@/components/common/Icon'
+import { SpringPressable } from '@/components/common/Motion'
+import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { HEADER_HEIGHT as _HEADER_HEIGHT } from '@/config/constant'
-
-export const HEADER_HEIGHT = scaleSizeH(_HEADER_HEIGHT)
 
 export default ({ icon, color, onPress }: {
   icon: string
   color?: string
   onPress: () => void
 }) => {
+  const theme = useTheme()
+
   return (
-    <TouchableOpacity onPress={onPress} style={{ ...styles.button, width: HEADER_HEIGHT }}>
-      <Icon name={icon} color={color} size={18} />
-    </TouchableOpacity>
+    <SpringPressable scaleTo={0.86} onPress={onPress} style={styles.button}>
+      <GlassSurface variant="circle" borderRadius={19} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.42} style={styles.circle}>
+        <Icon name={icon} color={color} size={17} />
+      </GlassSurface>
+    </SpringPressable>
   )
 }
 
 const styles = createStyle({
   button: {
+    width: 42,
+    height: 42,
     justifyContent: 'center',
     alignItems: 'center',
-    height: '100%',
-    flex: 0,
+  },
+  circle: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })

@@ -113,7 +113,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
   const component = useMemo(() => {
     return (
       <Animated.View style={animaStyle} pointerEvents={visibleBar ? 'auto' : 'none'}>
-        <GlassSurface variant="pill" borderRadius={18} liveBlur={false} style={styles.glassBar}>
+        <GlassSurface variant="pill" borderRadius={18} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.38} style={styles.glassBar}>
           <View style={styles.switchBtn}>
             <Button onPress={() => { onSwitchMode('single') }} style={[styles.modeBtn, selectMode == 'single' && { backgroundColor: activePillBg }]}>
               <Text size={13} color={selectMode == 'single' ? theme['c-primary'] : inkColor} style={selectMode == 'single' ? styles.activeText : styles.btnText}>

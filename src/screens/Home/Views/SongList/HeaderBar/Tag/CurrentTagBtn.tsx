@@ -28,7 +28,7 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
 
   return (
     <SpringPressable scaleTo={0.94} style={styles.wrap} onPress={onShowList}>
-      <GlassSurface variant="pill" borderRadius={17} liveBlur={false} style={styles.btn}>
+      <GlassSurface variant="pill" borderRadius={17} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.38} style={styles.btn}>
         <Text size={12.5} color={theme.isDark ? '#F5F5F7' : '#111218'} style={styles.sourceMenu} numberOfLines={1}>{name}</Text>
       </GlassSurface>
     </SpringPressable>
@@ -41,6 +41,7 @@ const styles = createStyle({
   },
   btn: {
     height: 34,
+    maxWidth: 96,
     paddingHorizontal: 11,
     justifyContent: 'center',
     alignItems: 'center',

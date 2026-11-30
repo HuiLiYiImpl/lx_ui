@@ -31,7 +31,8 @@ export default forwardRef<ActiveListNameType, {
 
       const activeColor = theme.isDark ? '#FFFFFF' : '#111218'
       const inactiveColor = theme.isDark ? 'rgba(255, 255, 255, 0.44)' : 'rgba(17, 18, 24, 0.38)'
-      const activeBg = theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.68)'
+      const activeBg = theme.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.72)'
+      const activeBorder = theme.isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.85)'
 
       return (
     <View style={styles.row}>
@@ -51,7 +52,7 @@ export default forwardRef<ActiveListNameType, {
               accessibilityState={{ selected }}
               activeOpacity={0.7}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              style={[styles.tab, selected && { backgroundColor: activeBg }]}
+              style={[styles.tab, selected && [styles.tabActive, { backgroundColor: activeBg, borderColor: activeBorder }]]}
               onPress={() => {
                 if (selected) return
                 setActiveId(item.id)
@@ -75,7 +76,7 @@ export default forwardRef<ActiveListNameType, {
         onPress={onShowBound}
         style={styles.moreWrap}
       >
-        <GlassSurface variant="circle" borderRadius={16} liveBlur={false} glowIntensity={0.42} style={styles.moreBtn}>
+        <GlassSurface variant="circle" borderRadius={16} liveBlur={false} glowColor={theme['c-primary']} glowIntensity={0.44} style={styles.moreBtn}>
           <Icon name="menu" rawSize={13} color={activeColor} />
         </GlassSurface>
       </SpringPressable>
@@ -104,6 +105,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 17,
     justifyContent: 'center',
+  },
+  tabActive: {
+    borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
     fontWeight: '600',
